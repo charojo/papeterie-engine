@@ -36,20 +36,17 @@ def ensure_base_location_behavior(layer: Dict[str, Any]) -> Dict[str, Any]:
 
     # Find existing time_offset=0 behavior
     base_location = None
-    base_index = None
     for i, behavior in enumerate(behaviors):
         if behavior.get("type") == "location":
             t = behavior.get("time_offset")
             if t is None or t == 0:
                 base_location = behavior
-                base_index = i
                 break
 
     # Create if doesn't exist
     if base_location is None:
         base_location = {"type": "location", "time_offset": 0, "enabled": True, "interpolate": True}
         behaviors.insert(0, base_location)
-        base_index = 0
         print(f"  [{sprite_name}] Created base location behavior at time_offset=0")
 
     return base_location
@@ -88,7 +85,8 @@ def migrate_layer_to_behavior_only(layer: Dict[str, Any]) -> None:
                     # Both exist - check for conflict
                     if root_value != behavior_value:
                         changes.append(
-                            f"  CONFLICT: {root_key}={root_value} vs behavior.{behavior_key}={behavior_value} -> keeping behavior value"
+                            f"  CONFLICT: {root_key}={root_value} vs "
+                            f"behavior.{behavior_key}={behavior_value} -> keeping behavior value"
                         )
                     else:
                         changes.append(f"  Removed duplicate {root_key}={root_value}")
@@ -245,7 +243,8 @@ def main():
         scene_files = list(assets_dir.glob("*/scenes/*/scene.json"))
     else:
         print(
-            "Usage: python migrate_to_behavior_only.py [--validate] [--all] [file1.json file2.json ...]"
+            "Usage: python migrate_to_behavior_only.py [--validate] [--all] "
+            "[file1.json file2.json ...]"
         )
         print("\nExamples:")
         print("  python migrate_to_behavior_only.py --all              # Migrate all scenes")
@@ -272,7 +271,8 @@ def main():
             print(f"  - {scene}")
     else:
         print(
-            f"✅ All {len(scene_files)} scene(s) {'validated' if args.validate else 'migrated'} successfully!"
+            f"✅ All {len(scene_files)} scene(s) "
+            f"{'validated' if args.validate else 'migrated'} successfully!"
         )
 
 
