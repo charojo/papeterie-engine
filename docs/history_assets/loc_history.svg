@@ -1,0 +1,74 @@
+<svg width="800" height="400" xmlns="http://www.w3.org/2000/svg">
+<rect width="100%" height="100%" fill="white" />
+<text x="400.0" y="30" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold">Source Lines of Code over Time</text>
+<line x1="80" y1="320" x2="720" y2="320" stroke="black" stroke-width="2"/>
+<line x1="80" y1="320" x2="80" y2="80" stroke="black" stroke-width="2"/>
+<line x1="75" y1="320.0" x2="80" y2="320.0" stroke="black"/>
+<text x="70" y="325.0" text-anchor="end" font-family="sans-serif" font-size="12">0</text>
+<line x1="80" y1="320.0" x2="720" y2="320.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="272.0" x2="80" y2="272.0" stroke="black"/>
+<text x="70" y="277.0" text-anchor="end" font-family="sans-serif" font-size="12">5301</text>
+<line x1="80" y1="272.0" x2="720" y2="272.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="224.0" x2="80" y2="224.0" stroke="black"/>
+<text x="70" y="229.0" text-anchor="end" font-family="sans-serif" font-size="12">10602</text>
+<line x1="80" y1="224.0" x2="720" y2="224.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="176.0" x2="80" y2="176.0" stroke="black"/>
+<text x="70" y="181.0" text-anchor="end" font-family="sans-serif" font-size="12">15903</text>
+<line x1="80" y1="176.0" x2="720" y2="176.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="128.0" x2="80" y2="128.0" stroke="black"/>
+<text x="70" y="133.0" text-anchor="end" font-family="sans-serif" font-size="12">21204</text>
+<line x1="80" y1="128.0" x2="720" y2="128.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="80.0" x2="80" y2="80.0" stroke="black"/>
+<text x="70" y="85.0" text-anchor="end" font-family="sans-serif" font-size="12">26505</text>
+<line x1="80" y1="80.0" x2="720" y2="80.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="80.0" y1="320" x2="80.0" y2="325" stroke="black"/>
+<text x="80.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 80.0, 330)">2025-12-24</text>
+<line x1="122.66666666666666" y1="320" x2="122.66666666666666" y2="325" stroke="black"/>
+<text x="122.66666666666666" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 122.66666666666666, 330)">2025-12-30</text>
+<line x1="165.33333333333331" y1="320" x2="165.33333333333331" y2="325" stroke="black"/>
+<text x="165.33333333333331" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 165.33333333333331, 330)">2025-12-31</text>
+<line x1="208.0" y1="320" x2="208.0" y2="325" stroke="black"/>
+<text x="208.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 208.0, 330)">2026-01-01</text>
+<line x1="250.66666666666666" y1="320" x2="250.66666666666666" y2="325" stroke="black"/>
+<text x="250.66666666666666" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 250.66666666666666, 330)">2026-01-02</text>
+<line x1="293.3333333333333" y1="320" x2="293.3333333333333" y2="325" stroke="black"/>
+<text x="293.3333333333333" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 293.3333333333333, 330)">2026-01-03</text>
+<line x1="336.0" y1="320" x2="336.0" y2="325" stroke="black"/>
+<text x="336.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 336.0, 330)">2026-01-04</text>
+<line x1="378.66666666666663" y1="320" x2="378.66666666666663" y2="325" stroke="black"/>
+<text x="378.66666666666663" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 378.66666666666663, 330)">2026-01-05</text>
+<line x1="421.3333333333333" y1="320" x2="421.3333333333333" y2="325" stroke="black"/>
+<text x="421.3333333333333" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 421.3333333333333, 330)">2026-01-06</text>
+<line x1="464.0" y1="320" x2="464.0" y2="325" stroke="black"/>
+<text x="464.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 464.0, 330)">2026-01-07</text>
+<line x1="506.66666666666663" y1="320" x2="506.66666666666663" y2="325" stroke="black"/>
+<text x="506.66666666666663" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 506.66666666666663, 330)">2026-01-09</text>
+<line x1="549.3333333333333" y1="320" x2="549.3333333333333" y2="325" stroke="black"/>
+<text x="549.3333333333333" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 549.3333333333333, 330)">2026-01-10</text>
+<line x1="592.0" y1="320" x2="592.0" y2="325" stroke="black"/>
+<text x="592.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 592.0, 330)">2026-01-15</text>
+<line x1="634.6666666666666" y1="320" x2="634.6666666666666" y2="325" stroke="black"/>
+<text x="634.6666666666666" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 634.6666666666666, 330)">2026-01-16</text>
+<line x1="677.3333333333333" y1="320" x2="677.3333333333333" y2="325" stroke="black"/>
+<text x="677.3333333333333" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 677.3333333333333, 330)">2026-01-17</text>
+<line x1="720.0" y1="320" x2="720.0" y2="325" stroke="black"/>
+<text x="720.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 720.0, 330)">2026-01-23</text>
+<rect x="570" y="80" width="10" height="10" fill="#2196F3"/>
+<text x="585" y="90" font-family="sans-serif" font-size="12">Total</text>
+<rect x="570" y="100" width="10" height="10" fill="#4CAF50"/>
+<text x="585" y="110" font-family="sans-serif" font-size="12">Python</text>
+<rect x="570" y="120" width="10" height="10" fill="#ff9800"/>
+<text x="585" y="130" font-family="sans-serif" font-size="12">TS/JS</text>
+<rect x="570" y="140" width="10" height="10" fill="#9c27b0"/>
+<text x="585" y="150" font-family="sans-serif" font-size="12">CSS</text>
+<rect x="570" y="160" width="10" height="10" fill="#795548"/>
+<text x="585" y="170" font-family="sans-serif" font-size="12">Shell</text>
+<rect x="570" y="180" width="10" height="10" fill="#607d8b"/>
+<text x="585" y="190" font-family="sans-serif" font-size="12">JSON</text>
+<polyline points="80.0,317.8720996038483 122.66666666666666,311.6061120543294 165.33333333333331,242.24561403508773 208.0,221.36502546689303 250.66666666666666,200.85568760611204 293.3333333333333,176.75155631013018 336.0,145.32201471420484 378.66666666666663,142.50594227504246 421.3333333333333,130.27277872099603 464.0,124.0973401245048 506.66666666666663,110.79569892473117 549.3333333333333,108.86700622524052 592.0,103.85059422750425 634.6666666666666,101.23372948500281 677.3333333333333,98.49009620826257 720.0,80.0" fill="none" stroke="#2196F3" stroke-width="2"/>
+<polyline points="80.0,318.67798528579516 122.66666666666666,316.10639501980756 165.33333333333331,302.86813808715334 208.0,297.6706281833616 250.66666666666666,291.66723259762307 293.3333333333333,283.1375212224109 336.0,279.8415393322015 378.66666666666663,278.16638370118847 421.3333333333333,278.184493491794 464.0,278.22976796830784 506.66666666666663,276.8715336728919 549.3333333333333,276.84436898698357 592.0,284.68590831918505 634.6666666666666,284.9394453876627 677.3333333333333,284.9394453876627 720.0,277.1794001131862" fill="none" stroke="#4CAF50" stroke-width="2"/>
+<polyline points="80.0,320.0 122.66666666666666,320.0 165.33333333333331,309.59592529711375 208.0,294.4923599320883 250.66666666666666,287.1035653650255 293.3333333333333,279.87775891341255 336.0,255.21222410865875 378.66666666666663,255.2212790039615 421.3333333333333,254.08941709111488 464.0,248.69269949066216 506.66666666666663,244.5727221279004 549.3333333333333,244.5727221279004 592.0,230.5104697226938 634.6666666666666,227.23259762309 677.3333333333333,225.16808149405773 720.0,216.82852292020374" fill="none" stroke="#ff9800" stroke-width="2"/>
+<polyline points="80.0,320.0 122.66666666666666,320.0 165.33333333333331,318.54216185625353 208.0,318.54216185625353 250.66666666666666,318.54216185625353 293.3333333333333,317.08432371250706 336.0,316.98471986417655 378.66666666666663,316.98471986417655 421.3333333333333,307.77589134125634 464.0,307.0062252405207 506.66666666666663,306.39049235993207 549.3333333333333,306.39049235993207 592.0,297.12733446519525 634.6666666666666,297.66157328805883 677.3333333333333,296.9824561403509 720.0,296.4934917940011" fill="none" stroke="#9c27b0" stroke-width="2"/>
+<polyline points="80.0,320.0 122.66666666666666,320.0 165.33333333333331,319.43859649122805 208.0,319.43859649122805 250.66666666666666,318.83191850594227 293.3333333333333,318.324844368987 336.0,318.1890209394454 378.66666666666663,318.044142614601 421.3333333333333,316.20599886813807 464.0,316.15166949632146 506.66666666666663,313.69779286926996 549.3333333333333,312.339558573854 592.0,319.2574985851726 634.6666666666666,319.2574985851726 677.3333333333333,319.2574985851726 720.0,319.13978494623655" fill="none" stroke="#795548" stroke-width="2"/>
+<polyline points="80.0,319.91850594227503 122.66666666666666,319.5653650254669 165.33333333333331,316.6768534238823 208.0,316.95755517826825 250.66666666666666,315.1646859083192 293.3333333333333,316.7764572722128 336.0,316.7764572722128 378.66666666666663,316.7764572722128 421.3333333333333,316.7764572722128 464.0,316.7764572722128 506.66666666666663,316.7764572722128 549.3333333333333,316.7764572722128 592.0,316.38709677419354 634.6666666666666,316.38709677419354 677.3333333333333,316.38709677419354 720.0,316.11544991511033" fill="none" stroke="#607d8b" stroke-width="2"/>
+</svg>

@@ -20,7 +20,7 @@ export default defineConfig({
     setupFiles: './src/setupTests.js',
     exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**'],
     coverage: {
-      include: ['src/**/*.jsx', 'src/**/*.js'],
+      include: ['src/**/*.{js,jsx,ts,tsx}'],
       exclude: ['src/setupTests.js', 'src/**/__tests__/**'],
       reporter: ['text', 'json', 'html'],
     },
@@ -30,6 +30,20 @@ export default defineConfig({
       // Suppress noisy logs during test runs
       if (log.includes('[TimelineEditor] [TimelineScroll]')) return false;
       return true;
+    },
+  },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        secure: false,
+      },
+      '/assets': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        secure: false,
+      },
     },
   },
 })

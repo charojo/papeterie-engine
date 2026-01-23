@@ -5,9 +5,10 @@ Uses rembg for background removal and OpenCV for inpainting to create
 sprites and backgrounds without API calls.
 """
 
+import base64
 import io
 import logging
-from typing import Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -223,3 +224,84 @@ class LocalImageProcessor:
         sprite_bytes = buf.getvalue()
 
         return bg_bytes, sprite_bytes, full_mask
+
+    def detect_sprites(self, image: Image.Image, min_area: int = 500) -> List[Dict]:
+        """
+        Detect separate sprite regions using connected component analysis.
+
+        This method:
+        1. Uses rembg to isolate foreground from background
+        2. Applies OpenCV connected components to find separate regions
+        3. Returns bounding boxes and thumbnails for each detected sprite
+
+        Args:
+            image: PIL Image to analyze
+            min_area: Minimum pixel area to consider as a sprite (filters noise)
+
+        Returns:
+            List of dicts with: id, bbox {x,y,width,height}, thumbnail_base64, area
+        """
+        logger.info("Detecting sprites using connected component analysis...")
+
+        # Step 1: Get foreground mask (no cropping to preserve coordinates)
+        _, mask = self.remove_background(image, crop=False)
+
+        # Convert mask to numpy array for OpenCV
+        mask_np = np.array(mask, dtype=np.uint8)
+
+        # Ensure binary mask (0 or 255)
+        _, binary_mask = cv2.threshold(mask_np, 127, 255, cv2.THRESH_BINARY)
+
+        # Step 2: Find connected components
+        num_labels, labels, stats, centroids = cv2.connectedComponentsWithStats(
+            binary_mask, connectivity=8
+        )
+
+        detected_sprites: List[Dict] = []
+
+        # Label 0 is background, skip it
+        for label_id in range(1, num_labels):
+            x = stats[label_id, cv2.CC_STAT_LEFT]
+            y = stats[label_id, cv2.CC_STAT_TOP]
+            w = stats[label_id, cv2.CC_STAT_WIDTH]
+            h = stats[label_id, cv2.CC_STAT_HEIGHT]
+            area = stats[label_id, cv2.CC_STAT_AREA]
+
+            # Filter small regions (noise)
+            if area < min_area:
+                continue
+
+            # Create a mask for just this component
+            component_mask = (labels == label_id).astype(np.uint8) * 255
+
+            # Crop to bounding box
+            cropped_mask = component_mask[y : y + h, x : x + w]
+
+            # Crop original image to same bbox
+            original_crop = image.crop((x, y, x + w, y + h))
+
+            # Apply mask to create RGBA thumbnail
+            original_np = np.array(original_crop.convert("RGBA"))
+            original_np[:, :, 3] = cropped_mask  # Set alpha from mask
+
+            thumbnail = Image.fromarray(original_np)
+
+            # Convert thumbnail to base64
+            buf = io.BytesIO()
+            thumbnail.save(buf, format="PNG")
+            thumb_b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+
+            detected_sprites.append(
+                {
+                    "id": f"sprite_{label_id}",
+                    "bbox": {"x": int(x), "y": int(y), "width": int(w), "height": int(h)},
+                    "thumbnail_base64": thumb_b64,
+                    "area": int(area),
+                }
+            )
+
+        # Sort by area (largest first)
+        detected_sprites.sort(key=lambda s: s["area"], reverse=True)
+
+        logger.info(f"Detected {len(detected_sprites)} sprites (min_area={min_area})")
+        return detected_sprites
