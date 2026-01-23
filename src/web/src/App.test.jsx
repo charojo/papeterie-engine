@@ -3,9 +3,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import App from './App';
 
 // Mock child components
-vi.mock('./components/GenericDetailView', () => ({
-    GenericDetailView: ({ type, asset }) => (
-        <div data-testid={`detail-view-${type}`}>{asset.name}</div>
+vi.mock('./components/SceneDetailView', () => ({
+    SceneDetailView: ({ asset }) => (
+        <div data-testid="detail-view-scene">{asset.name}</div>
     )
 }));
 
@@ -71,14 +71,14 @@ describe('App Component', () => {
         }));
     };
 
-    it('renders TopBar and Welcome state by default', async () => {
+    it('renders TopBar and SceneSelectionDialog by default', async () => {
         loginAsGuest();
         await act(async () => {
             render(<App />);
         });
 
         expect(screen.getByText('Papeterie')).toBeInTheDocument(); // Title in TopBar
-        expect(screen.getByText('Welcome to Papeterie')).toBeInTheDocument(); // Welcome state
+        expect(screen.getByTestId('scene-selection-dialog')).toBeInTheDocument(); // Scene selection shown by default
         expect(screen.getByTitle('Create/Open a Scene')).toBeInTheDocument(); // Open button icon
     });
 

@@ -27,6 +27,8 @@ export const ImageViewer = ({
     activeSprite,
     onSpriteSelected,
     assetBaseUrl, // New prop passed down
+    inputContext,
+    onTimelineArrow,
     currentTime, // Prop for timeline sync
     onTelemetry,
     debugMode,
@@ -35,12 +37,12 @@ export const ImageViewer = ({
     onPlayPause,
     onTimeUpdate,
     isPlaying,
-    isCommunity = false, // New prop
+    userId,
     style // Style prop for flex sizing
 }) => {
     return (
         <div
-            className={`flex flex-col w-full ${isExpanded ? 'h-full' : 'h-auto'}`}
+            className={`flex flex-col w-full ${isExpanded ? 'h-full' : 'h-full'}`}
             style={style}
         >
             {/* Unified Scene Stage */}
@@ -55,6 +57,7 @@ export const ImageViewer = ({
                     onPlayPause={onPlayPause}
                     scene={scene}
                     sceneName={sceneName}
+                    userId={userId}
                     currentTime={currentTime}
                     layerVisibility={layerVisibility}
                     onToggleVisibility={onToggleVisibility}
@@ -67,7 +70,6 @@ export const ImageViewer = ({
                     isExpanded={isExpanded}
                     toggleExpand={toggleExpand}
                     assetBaseUrl={assetBaseUrl} // Pass through
-                    isCommunity={isCommunity} // Pass through
                     // Pass-through props
                     isSpriteVisible={isSpriteVisible}
                     onToggleSpriteVisibility={onToggleSpriteVisibility}
@@ -75,6 +77,8 @@ export const ImageViewer = ({
                     onAddBehavior={onAddBehavior}
                     onSave={onSave}
                     hasChanges={hasChanges}
+                    inputContext={inputContext}
+                    onTimelineArrow={onTimelineArrow}
                 />
 
                 {isOptimizing && (
