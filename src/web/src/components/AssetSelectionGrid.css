@@ -1,0 +1,154 @@
+.asset-selection-grid-container {
+    padding: 24px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.asset-selection-grid-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.asset-selection-grid-controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.asset-selection-grid-search {
+    width: 200px;
+}
+
+.asset-selection-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.create-item-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: auto;
+    min-height: 120px;
+    gap: 8px;
+    border: 2px dashed var(--color-primary) !important;
+    opacity: 0.8;
+}
+
+.create-item-label {
+    font-weight: bold;
+    color: var(--color-primary);
+}
+
+.asset-item-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    height: auto;
+    gap: 8px;
+    padding: 12px;
+}
+
+.asset-item-thumbnail-wrapper {
+    width: 100%;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--color-bg-surface);
+}
+
+.asset-item-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: bold;
+    width: 100%;
+}
+
+.asset-item-name-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+}
+
+.asset-item-subtitle {
+    font-size: 0.8em;
+    opacity: 0.7;
+}
+
+.asset-selection-grid-empty {
+    opacity: 0.5;
+}
+
+/* Action buttons container */
+.asset-item-actions {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.asset-item-card:hover .asset-item-actions {
+    opacity: 1;
+}
+
+.asset-item-card {
+    position: relative;
+}
+
+/* Individual action button */
+.asset-item-action-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: opacity 0.1s, transform 0.1s;
+}
+
+.asset-item-action-btn:hover {
+    transform: scale(1.1);
+}
+
+.asset-item-action-btn.remove {
+    background: var(--color-primary);
+    color: white;
+}
+
+.asset-item-action-btn.delete {
+    background: var(--color-danger);
+    color: white;
+}
+
+.asset-item-action-btn.workshop {
+    background: var(--color-accent, #9b59b6);
+    color: white;
+}
+
+/* Disabled state */
+.asset-item-card.disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.asset-item-card.disabled:hover {
+    transform: none;
+}
+
+.asset-item-thumbnail-wrapper.grayscale {
+    filter: grayscale(100%);
+}

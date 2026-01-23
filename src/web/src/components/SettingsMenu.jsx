@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Icon } from './Icon';
+import { Button } from './Button';
 
 export const SettingsMenu = ({
     theme,
@@ -10,45 +11,65 @@ export const SettingsMenu = ({
     onContrastChange,
     onResetAll,
     onLogout,
+    onOpenDesignSystem,
     user
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef(null);
 
-    // Close menu when clicking outside
+    // Close menu when clicking outside or pressing Escape
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (menuRef.current && !menuRef.current.contains(event.target)) {
                 setIsOpen(false);
             }
         };
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                setIsOpen(false);
+            }
+        };
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
     }, []);
 
     return (
         <div ref={menuRef} className="relative">
-            <button
-                className="btn-icon"
+            <Button
+                variant="icon"
                 onClick={() => setIsOpen(!isOpen)}
                 title="Settings"
                 aria-label="Settings"
-            >
-                <Icon name="settings" size={16} />
-            </button>
+                icon="settings"
+            />
 
             {isOpen && (
-                <div className="glass absolute top-full right-0 mt-2 min-w-220 bg-elevated border rounded-xl shadow-xl z-100 overflow-hidden">
-                    {/* User info */}
+                <div className="glass absolute top-full right-0 mt-2 min-w-280 bg-elevated border rounded-xl shadow-xl z-1000 overflow-hidden py-1">
+                    {/* User info with signout */}
                     {user && (
-                        <div className="px-4 py-3 border-b text-muted text-xs">
-                            Signed in as <strong className="text-main">{user.user.username}</strong>
-                            {user.type === 'local' && <span className="opacity-60"> (Local)</span>}
+                        <div className="px-6 py-4 border-b text-muted text-xs flex justify-between items-center">
+                            <span>
+                                Signed in as <strong className="text-main">{user.user.username}</strong>
+                                {user.type === 'local' && <span className="opacity-60"> (Local)</span>}
+                            </span>
+                            <button
+                                className="text-muted text-xs underline hover:text-main focus:outline-none cursor-pointer bg-transparent border-none"
+                                onClick={() => {
+                                    onLogout();
+                                    setIsOpen(false);
+                                }}
+                            >
+                                signout
+                            </button>
                         </div>
                     )}
 
                     {/* Theme Section */}
-                    <div className="px-4 py-3 border-b">
+                    <div className="px-6 py-4 border-b">
                         <div className="text-xxs text-muted mb-2 uppercase tracking-wide">
                             Theme
                         </div>
@@ -65,7 +86,7 @@ export const SettingsMenu = ({
                     </div>
 
                     {/* Combined Contrast Slider */}
-                    <div className="px-4 py-3 border-b">
+                    <div className="px-6 py-4 border-b">
                         <div className="flex justify-between items-center mb-2">
                             <div className="text-xxs text-muted uppercase tracking-wide">
                                 Contrast
@@ -88,74 +109,49 @@ export const SettingsMenu = ({
                     </div>
 
                     {/* Font Size Selector */}
-                    <div className="px-4 py-3 border-b">
+                    <div className="px-6 py-4 border-b">
                         <div className="text-xxs text-muted mb-2 uppercase tracking-wide">
                             Text Size
                         </div>
                         <div className="flex gap-1">
                             {['small', 'medium', 'large', 'xl'].map((size) => (
-                                <button
+                                <Button
                                     key={size}
-                                    className={`btn flex-1 p-1 h-8 flex items-center justify-center relative ${fontSize === size ? 'btn-primary selected-ring' : ''} ${size === 'small' ? 'text-xs' : size === 'large' ? 'text-md' : size === 'xl' ? 'text-lg' : 'text-sm'}`}
+                                    variant={fontSize === size ? 'primary' : 'secondary'}
+                                    className={`flex-1 p-1 h-8 ${fontSize === size ? 'selected-ring' : ''} ${size === 'small' ? 'text-xs' : size === 'large' ? 'text-md' : size === 'xl' ? 'text-lg' : 'text-sm'}`}
                                     onClick={() => onFontSizeChange(size)}
                                     title={size.charAt(0).toUpperCase() + size.slice(1)}
                                 >
                                     A
-                                </button>
+                                </Button>
                             ))}
                         </div>
                     </div>
 
-                    <button
+                    <Button
+                        variant="ghost"
+                        isBlock
+                        className="py-4 px-6 border-b border-muted text-muted text-xs font-medium"
                         onClick={onResetAll}
-                        style={{
-                            width: '100%',
-                            padding: '12px 16px',
-                            background: 'transparent',
-                            border: 'none',
-                            borderBottom: '1px solid var(--color-border)',
-                            color: 'var(--color-text-muted)',
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            fontSize: '0.85rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            fontWeight: '500'
-                        }}
-                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'var(--color-bg-elevated)'}
-                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                         title="Reset all display settings, panel sizes, and toolbar positions"
+                        icon="revert"
                     >
-                        <Icon name="history" size={14} />
-                        Reset All
-                    </button>
+                        Reset display options
+                    </Button>
 
-                    {/* Logout */}
-                    <button
+                    <Button
+                        variant="ghost"
+                        isBlock
+                        className="py-4 px-6 text-primary text-xs font-semibold"
                         onClick={() => {
-                            onLogout();
+                            onOpenDesignSystem();
                             setIsOpen(false);
                         }}
-                        style={{
-                            width: '100%',
-                            padding: '12px 16px',
-                            background: 'transparent',
-                            border: 'none',
-                            color: 'var(--color-text-muted)',
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            fontSize: '0.9rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px'
-                        }}
-                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'var(--color-bg-elevated)'}
-                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                        title="View visual components and design standards"
+                        icon="app"
                     >
-                        <Icon name="chevronRight" size={14} />
-                        Sign out
-                    </button>
+                        Design System
+                    </Button>
                 </div>
             )}
         </div>

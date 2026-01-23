@@ -168,6 +168,91 @@ class TestLocalImageProcessor:
         assert isinstance(result, bytes)
         mock_inpaint.assert_called_once_with(sample_image, mask)
 
+    @patch("src.server.local_processor.remove")
+    def test_detect_sprites_finds_multiple_regions(self, mock_remove, processor):
+        """detect_sprites returns list of detected sprite regions."""
+        # Create image with two separate "sprites" (bright regions)
+        output_img = Image.new("RGBA", (200, 100), (0, 0, 0, 0))
+        # First sprite on left
+        for x in range(20, 60):
+            for y in range(20, 80):
+                output_img.putpixel((x, y), (255, 0, 0, 255))
+        # Second sprite on right
+        for x in range(120, 180):
+            for y in range(20, 80):
+                output_img.putpixel((x, y), (0, 0, 255, 255))
+
+        buf = io.BytesIO()
+        output_img.save(buf, format="PNG")
+        mock_remove.return_value = buf.getvalue()
+
+        # Source image doesn't matter since rembg is mocked
+        source_img = Image.new("RGB", (200, 100), (0, 128, 0))
+        sprites = processor.detect_sprites(source_img, min_area=100)
+
+        assert len(sprites) == 2
+        # Verify structure of returned data
+        for sprite in sprites:
+            assert "id" in sprite
+            assert "bbox" in sprite
+            assert "x" in sprite["bbox"]
+            assert "y" in sprite["bbox"]
+            assert "width" in sprite["bbox"]
+            assert "height" in sprite["bbox"]
+            assert "thumbnail_base64" in sprite
+            assert "area" in sprite
+
+    @patch("src.server.local_processor.remove")
+    def test_detect_sprites_filters_small_areas(self, mock_remove, processor):
+        """Sprites below min_area threshold are excluded."""
+        # Create image with one large and one tiny sprite
+        output_img = Image.new("RGBA", (200, 100), (0, 0, 0, 0))
+        # Large sprite
+        for x in range(20, 80):
+            for y in range(20, 80):
+                output_img.putpixel((x, y), (255, 0, 0, 255))
+        # Tiny sprite (only 4 pixels)
+        for x in range(150, 152):
+            for y in range(50, 52):
+                output_img.putpixel((x, y), (0, 0, 255, 255))
+
+        buf = io.BytesIO()
+        output_img.save(buf, format="PNG")
+        mock_remove.return_value = buf.getvalue()
+
+        source_img = Image.new("RGB", (200, 100), (0, 128, 0))
+        sprites = processor.detect_sprites(source_img, min_area=100)
+
+        # Only the large sprite should be detected
+        assert len(sprites) == 1
+        assert sprites[0]["area"] >= 100
+
+    @patch("src.server.local_processor.remove")
+    def test_detect_sprites_returns_valid_thumbnails(self, mock_remove, processor):
+        """Each detection includes valid base64 PNG thumbnail."""
+        import base64
+
+        output_img = Image.new("RGBA", (100, 100), (0, 0, 0, 0))
+        for x in range(30, 70):
+            for y in range(30, 70):
+                output_img.putpixel((x, y), (255, 0, 0, 255))
+
+        buf = io.BytesIO()
+        output_img.save(buf, format="PNG")
+        mock_remove.return_value = buf.getvalue()
+
+        source_img = Image.new("RGB", (100, 100), (0, 128, 0))
+        sprites = processor.detect_sprites(source_img, min_area=100)
+
+        assert len(sprites) == 1
+        thumb_b64 = sprites[0]["thumbnail_base64"]
+
+        # Verify it's valid base64
+        thumb_bytes = base64.b64decode(thumb_b64)
+        # Verify it opens as an image
+        thumb_img = Image.open(io.BytesIO(thumb_bytes))
+        assert thumb_img.mode == "RGBA"
+
 
 class TestLocalProcessorIntegration:
     """Integration tests that exercise the real rembg/opencv where available."""
