@@ -70,7 +70,8 @@ def needs_migration(force=False):
     if script_mtime and script_mtime > last_run:
         return (
             True,
-            f"Migration script updated (script: {datetime.fromtimestamp(script_mtime)}, last run: {datetime.fromtimestamp(last_run)})",
+            f"Migration script updated (script: {datetime.fromtimestamp(script_mtime)}, "
+            f"last run: {datetime.fromtimestamp(last_run)})",
         )
 
     return False, "Up to date"
@@ -128,9 +129,9 @@ def main():
         print(f"Status: {'NEEDS MIGRATION' if needs_mig else 'UP TO DATE'}")
         print(f"Reason: {reason}")
         if schema_info.get("last_migration_run"):
-            print(
-                f"Last migration: {datetime.fromtimestamp(schema_info['last_migration_run']).strftime('%Y-%m-%d %H:%M:%S')}"
-            )
+            ts = schema_info["last_migration_run"]
+            dt_str = datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
+            print(f"Last migration: {dt_str}")
         return
 
     if needs_mig:
@@ -139,9 +140,9 @@ def main():
         sys.exit(0 if success else 1)
     else:
         print(f"✅ All scenes are up to date ({reason})")
-        print(
-            f"   Last migration: {datetime.fromtimestamp(schema_info['last_migration_run']).strftime('%Y-%m-%d %H:%M:%S')}"
-        )
+        ts = schema_info["last_migration_run"]
+        dt_str = datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
+        print(f"   Last migration: {dt_str}")
 
 
 if __name__ == "__main__":
