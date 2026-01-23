@@ -56,7 +56,8 @@ def normalize_layer(layer):
                 else:
                     # Conflict - warn but keep behavior value as authoritative
                     changes.append(
-                        f"  WARNING: Conflict - {root_prop}={root_value} vs behavior.{behavior_prop}={behavior_value}"
+                        f"  WARNING: Conflict - {root_prop}={root_value} "
+                        f"vs behavior.{behavior_prop}={behavior_value}"
                     )
             elif root_value is not None and behavior_value is None:
                 # Root has value, behavior doesn't - move to behavior
