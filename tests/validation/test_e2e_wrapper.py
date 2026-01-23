@@ -1,6 +1,7 @@
 import os
 import signal
 import subprocess
+import sys
 import time
 
 import pytest
@@ -23,18 +24,21 @@ def is_port_in_use(port):
 
 
 def wait_for_servers(timeout=30):
-    """Wait for backend and frontend to be responsive."""
+    """Wait for backend and frontend to be responsive. Returns (bool, status_msg)."""
     start_time = time.time()
+    last_error = ""
     while time.time() - start_time < timeout:
         try:
-            b_resp = requests.get("http://localhost:8000/docs")
-            f_resp = requests.get("http://localhost:5173")
+            b_resp = requests.get("http://localhost:8000/api/health", timeout=2)
+            f_resp = requests.get("http://localhost:5173", timeout=2)
             if b_resp.status_code == 200 and f_resp.status_code == 200:
-                return True
-        except requests.ConnectionError:
-            pass
+                return True, "Servers are up"
+        except requests.ConnectionError as e:
+            last_error = str(e)
+        except Exception as e:
+            last_error = str(e)
         time.sleep(1)
-    return False
+    return False, f"Timeout after {timeout}s. Last error: {last_error}"
 
 
 @pytest.fixture(scope="module")
@@ -86,11 +90,16 @@ def ensure_servers_running():
             print("Message: Auto-started servers. Waiting for responsiveness...")
 
         # ALWAYS verify servers are responsive, even if they were already running.
-        if not wait_for_servers():
-            raise RuntimeError(
-                "Servers (Backend:8000, Frontend:5173) failed to be responsive. "
+        success, msg = wait_for_servers()
+        if not success:
+            error_msg = (
+                f"Servers (Backend:8000, Frontend:5173) failed to be responsive: {msg}\n"
+                f"Check logs in {logs_dir}:\n"
+                f"  - backend_e2e.log\n"
+                f"  - frontend_e2e.log\n"
                 "Please stop any zombie processes and try again."
             )
+            raise RuntimeError(error_msg)
 
         yield
 
@@ -106,40 +115,139 @@ def ensure_servers_running():
 
 @pytest.mark.e2e
 def test_e2e_playwright(ensure_servers_running):
-    """Run Playwright E2E tests."""
+    """Run Playwright E2E tests with process monitoring."""
     project_root = os.getcwd()
     frontend_dir = os.path.join(project_root, "src/web")
 
     # Determine scope from environment variable
     e2e_scope = os.environ.get("E2E_SCOPE", "full")
+    e2e_filter = os.environ.get("E2E_FILTER")
+    update_snapshots = os.environ.get("UPDATE_SNAPSHOTS", "false").lower() == "true"
 
     if e2e_scope == "skip":
         pytest.skip("E2E_SCOPE is set to skip")
         return
 
-    base_cmd = "npx playwright test"
+    base_cmd = ["npx", "playwright", "test"]
+    if update_snapshots:
+        base_cmd.append("--update-snapshots")
 
     if e2e_scope == "smoke":
-        # Run only smoke test
         print("Running E2E Smoke Tests...")
-        command = f"{base_cmd} smoke_test --reporter=line --workers=1"
+        base_cmd.extend(["smoke_test", "--reporter=list", "--workers=1"])
     else:
-        # Run full suite
         print("Running Full E2E Suite...")
-        command = f"{base_cmd} --reporter=line --workers=1"
+        if os.environ.get("E2E_SKIP_SMOKE") == "true":
+            print("Skipping Smoke Tests (@smoke)...")
+            base_cmd.extend(["--grep-invert", "@smoke"])
+        base_cmd.extend(["--reporter=list", "--workers=1"])
 
-    print(f"Executing: {command}")
+    if e2e_filter:
+        target_filter = e2e_filter
+        if e2e_filter.isdigit():
+            # Resolve numeric filter by listing tests
+            print(f"Resolving E2E test #{e2e_filter}...")
+            try:
+                list_proc = subprocess.run(
+                    ["npx", "playwright", "test", "--list"],
+                    cwd=frontend_dir,
+                    capture_output=True,
+                    text=True,
+                )
+                if list_proc.returncode == 0:
+                    lines = list_proc.stdout.splitlines()
+                    test_lines = []
+                    for line in lines:
+                        stripped = line.strip()
+                        if stripped.startswith("["):  # e.g. [chromium] › ...
+                            test_lines.append(stripped)
 
-    # Run, streaming output to stdout (for -s) and also attempting to allow it to be seen.
-    # Note: capturing output hides it until done. We want to see it live.
-    # But we also want to fail if return code != 0.
-    # subprocess.run with stdout=None inherits stdout, which is what we want for -s.
+                    idx = int(e2e_filter) - 1  # 1-based index
+                    if 0 <= idx < len(test_lines):
+                        # Extract the test title, usually the last part after ›
+                        # Example: [chromium] › file.js › Suite › Test Name
+                        # We can just grep the whole line content effectively, or the last segment.
+                        # Playwright -g matches against the full title.
+                        # Let's use the full line but escape special regex chars if needed?
+                        # Actually -g takes a regex. The list output puts it nicely.
+                        # Let's try to grab the unique title at the end.
+                        found_line = test_lines[idx]
+                        # Clean up the listing format to get a usable grep string
+                        # Listing: [chromium] › file.spec.js:25:5 › Suite › Test Name
+                        # We just want "Test Name" or a reliable substring.
+                        # Splitting by ' › ' seems robust for Playwright default reporter.
+                        parts = found_line.split(" › ")
+                        if len(parts) > 0:
+                            target_filter = parts[-1]
+                            print(f"Resolved #{e2e_filter} to: '{target_filter}'")
+                        else:
+                            print(f"Could not parse test name from: {found_line}")
+                    else:
+                        print(f"Test #{e2e_filter} out of range (Found {len(test_lines)} tests)")
+            except Exception as e:
+                print(f"Error resolving test list: {e}")
 
-    # To log to file, we can't easily tee from python without pipes, so we rely on
-    # Playwright to print to stdout. validate.sh already tees to logs/validate.log.
-    # We just need to stop capturing it.
+        print(f"Applying E2E Filter: {target_filter}")
+        base_cmd.extend(["-g", target_filter])
 
-    result = subprocess.run(command, shell=True, cwd=frontend_dir, text=True)
+    print(f"Executing: {' '.join(base_cmd)}")
 
-    if result.returncode != 0:
-        pytest.fail("Playwright tests failed. See console output for details.")
+    # Start Playwright process (non-blocking)
+    # We use valid Popen args list instead of shell=True for better control
+    pw_process = subprocess.Popen(base_cmd, cwd=frontend_dir, stdout=sys.stdout, stderr=sys.stderr)
+
+    # Monitor Loop
+    # We check:
+    # 1. Is Playwright done?
+    # 2. Are Backend/Frontend ports still listening?
+    #    (Note: Checking the actual PID from ensure_servers_running is harder due to fixture scope,
+    #     so checking ports or basic responsiveness is a good proxy.
+    #     Better yet, we can check basic connectivity.)
+
+    try:
+        while True:
+            # 1. Check Playwright
+            ret_code = pw_process.poll()
+            if ret_code is not None:
+                # Process finished
+                if ret_code != 0:
+                    # Look for visual regression diffs
+                    test_results_dir = os.path.join(frontend_dir, "test-results")
+                    if os.path.exists(test_results_dir):
+                        print("\nFinding visual regression diffs...")
+                        found_diffs = False
+                        for root, dirs, files in os.walk(test_results_dir):
+                            for file in files:
+                                if file.endswith("-diff.png"):
+                                    found_diffs = True
+                                    full_path = os.path.join(root, file)
+                                    print(f"Visual Diff Found: {full_path}")
+                                    # Also ensure we point out the expected vs actual if they exist
+                                    actual = full_path.replace("-diff.png", "-actual.png")
+                                    expected = full_path.replace("-diff.png", "-expected.png")
+                                    if os.path.exists(actual):
+                                        print(f"  - Actual: {actual}")
+                                    if os.path.exists(expected):
+                                        print(f"  - Expected: {expected}")
+
+                        if not found_diffs:
+                            print("No visual regression diff images found in test-results.")
+
+                    pytest.fail(f"Playwright tests failed with exit code {ret_code}.")
+                return  # Success
+
+            # 2. Check Backend (8000) and Frontend (5173) Health
+            # If they die, Playwright will likely timeout eventually, but we want to fail fast.
+            if not is_port_in_use(8000):
+                pw_process.terminate()
+                pytest.fail("Backend server (port 8000) CRASHED during E2E tests!")
+
+            if not is_port_in_use(5173):
+                pw_process.terminate()
+                pytest.fail("Frontend server (port 5173) CRASHED during E2E tests!")
+
+            time.sleep(1)
+
+    except KeyboardInterrupt:
+        pw_process.terminate()
+        raise

@@ -1,0 +1,68 @@
+<svg width="800" height="400" xmlns="http://www.w3.org/2000/svg">
+<rect width="100%" height="100%" fill="white" />
+<text x="400.0" y="30" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold">Test Lines of Code over Time</text>
+<line x1="80" y1="320" x2="720" y2="320" stroke="black" stroke-width="2"/>
+<line x1="80" y1="320" x2="80" y2="80" stroke="black" stroke-width="2"/>
+<line x1="75" y1="320.0" x2="80" y2="320.0" stroke="black"/>
+<text x="70" y="325.0" text-anchor="end" font-family="sans-serif" font-size="12">0</text>
+<line x1="80" y1="320.0" x2="720" y2="320.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="272.0" x2="80" y2="272.0" stroke="black"/>
+<text x="70" y="277.0" text-anchor="end" font-family="sans-serif" font-size="12">1876</text>
+<line x1="80" y1="272.0" x2="720" y2="272.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="224.0" x2="80" y2="224.0" stroke="black"/>
+<text x="70" y="229.0" text-anchor="end" font-family="sans-serif" font-size="12">3753</text>
+<line x1="80" y1="224.0" x2="720" y2="224.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="176.0" x2="80" y2="176.0" stroke="black"/>
+<text x="70" y="181.0" text-anchor="end" font-family="sans-serif" font-size="12">5629</text>
+<line x1="80" y1="176.0" x2="720" y2="176.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="128.0" x2="80" y2="128.0" stroke="black"/>
+<text x="70" y="133.0" text-anchor="end" font-family="sans-serif" font-size="12">7506</text>
+<line x1="80" y1="128.0" x2="720" y2="128.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="80.0" x2="80" y2="80.0" stroke="black"/>
+<text x="70" y="85.0" text-anchor="end" font-family="sans-serif" font-size="12">9383</text>
+<line x1="80" y1="80.0" x2="720" y2="80.0" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="80.0" y1="320" x2="80.0" y2="325" stroke="black"/>
+<text x="80.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 80.0, 330)">2025-12-24</text>
+<line x1="122.66666666666666" y1="320" x2="122.66666666666666" y2="325" stroke="black"/>
+<text x="122.66666666666666" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 122.66666666666666, 330)">2025-12-30</text>
+<line x1="165.33333333333331" y1="320" x2="165.33333333333331" y2="325" stroke="black"/>
+<text x="165.33333333333331" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 165.33333333333331, 330)">2025-12-31</text>
+<line x1="208.0" y1="320" x2="208.0" y2="325" stroke="black"/>
+<text x="208.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 208.0, 330)">2026-01-01</text>
+<line x1="250.66666666666666" y1="320" x2="250.66666666666666" y2="325" stroke="black"/>
+<text x="250.66666666666666" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 250.66666666666666, 330)">2026-01-02</text>
+<line x1="293.3333333333333" y1="320" x2="293.3333333333333" y2="325" stroke="black"/>
+<text x="293.3333333333333" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 293.3333333333333, 330)">2026-01-03</text>
+<line x1="336.0" y1="320" x2="336.0" y2="325" stroke="black"/>
+<text x="336.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 336.0, 330)">2026-01-04</text>
+<line x1="378.66666666666663" y1="320" x2="378.66666666666663" y2="325" stroke="black"/>
+<text x="378.66666666666663" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 378.66666666666663, 330)">2026-01-05</text>
+<line x1="421.3333333333333" y1="320" x2="421.3333333333333" y2="325" stroke="black"/>
+<text x="421.3333333333333" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 421.3333333333333, 330)">2026-01-06</text>
+<line x1="464.0" y1="320" x2="464.0" y2="325" stroke="black"/>
+<text x="464.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 464.0, 330)">2026-01-07</text>
+<line x1="506.66666666666663" y1="320" x2="506.66666666666663" y2="325" stroke="black"/>
+<text x="506.66666666666663" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 506.66666666666663, 330)">2026-01-09</text>
+<line x1="549.3333333333333" y1="320" x2="549.3333333333333" y2="325" stroke="black"/>
+<text x="549.3333333333333" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 549.3333333333333, 330)">2026-01-10</text>
+<line x1="592.0" y1="320" x2="592.0" y2="325" stroke="black"/>
+<text x="592.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 592.0, 330)">2026-01-15</text>
+<line x1="634.6666666666666" y1="320" x2="634.6666666666666" y2="325" stroke="black"/>
+<text x="634.6666666666666" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 634.6666666666666, 330)">2026-01-16</text>
+<line x1="677.3333333333333" y1="320" x2="677.3333333333333" y2="325" stroke="black"/>
+<text x="677.3333333333333" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 677.3333333333333, 330)">2026-01-17</text>
+<line x1="720.0" y1="320" x2="720.0" y2="325" stroke="black"/>
+<text x="720.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 720.0, 330)">2026-01-23</text>
+<rect x="570" y="80" width="10" height="10" fill="#2196F3"/>
+<text x="585" y="90" font-family="sans-serif" font-size="12">Total</text>
+<rect x="570" y="100" width="10" height="10" fill="#4CAF50"/>
+<text x="585" y="110" font-family="sans-serif" font-size="12">Python</text>
+<rect x="570" y="120" width="10" height="10" fill="#ff9800"/>
+<text x="585" y="130" font-family="sans-serif" font-size="12">TS/JS</text>
+<rect x="570" y="140" width="10" height="10" fill="#795548"/>
+<text x="585" y="150" font-family="sans-serif" font-size="12">Shell</text>
+<polyline points="80.0,318.6955131621017 122.66666666666666,314.6030054353618 165.33333333333331,297.7725674091442 208.0,290.5339443674731 250.66666666666666,240.19609932857296 293.3333333333333,198.86177128850048 336.0,191.72546093999787 378.66666666666663,186.86560801449428 421.3333333333333,167.630821698817 464.0,166.58211659383994 506.66666666666663,165.1753170627731 549.3333333333333,165.09858254289674 592.0,87.49440477459234 634.6666666666666,83.47863156772885 677.3333333333333,83.50420974102099 720.0,80.0" fill="none" stroke="#2196F3" stroke-width="2"/>
+<polyline points="80.0,318.6955131621017 122.66666666666666,316.00980496642865 165.33333333333331,309.33390173718425 208.0,304.5763615048492 250.66666666666666,291.4547586059896 293.3333333333333,266.8485558989662 336.0,262.73046999893427 378.66666666666663,262.73046999893427 421.3333333333333,257.66599168709365 464.0,257.3334754342961 506.66666666666663,255.92667590322924 549.3333333333333,255.84994138335287 592.0,252.166684429287 634.6666666666666,250.47852499200684 677.3333333333333,250.47852499200684 720.0,248.38111478205263" fill="none" stroke="#4CAF50" stroke-width="2"/>
+<polyline points="80.0,320.0 122.66666666666666,320.0 165.33333333333331,309.8454652030268 208.0,307.36438239369073 250.66666666666666,270.14814025365024 293.3333333333333,252.01321538953425 336.0,248.99499094106363 378.66666666666663,244.13513801556007 421.3333333333333,229.96483001172334 464.0,229.24864115954387 506.66666666666663,229.24864115954387 549.3333333333333,229.24864115954387 592.0,155.32772034530532 634.6666666666666,153.00010657572204 677.3333333333333,153.02568474901418 720.0,151.61888521794737" fill="none" stroke="#ff9800" stroke-width="2"/>
+<polyline points="80.0,320.0 122.66666666666666,320.0 165.33333333333331,320.0 208.0,320.0 250.66666666666666,320.0 293.3333333333333,320.0 336.0,320.0 378.66666666666663,320.0 421.3333333333333,320.0 464.0,320.0 506.66666666666663,320.0 549.3333333333333,320.0 592.0,320.0 634.6666666666666,320.0 677.3333333333333,320.0 720.0,320.0" fill="none" stroke="#795548" stroke-width="2"/>
+</svg>

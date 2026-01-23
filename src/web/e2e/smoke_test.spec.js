@@ -1,74 +1,93 @@
 
 import { test, expect } from '@playwright/test';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
-import fs from 'fs';
 import { ensureSceneExists } from './utils.js';
 
-test.describe('Smoke Test', () => {
-    test('should load the dashboard and open a scene', async ({ page }) => {
-        // 1. Navigate to dashboard
-        await page.goto('/');
+test.describe('Smoke Test - Crash Detection', () => {
+    let consoleErrors = [];
 
-        // 1.5 Handle Login (if redirected to login page)
-        const loginButton = page.getByRole('button', { name: 'Enter Local Theater' });
-        if (await loginButton.isVisible()) {
-            await loginButton.click();
+    const checkForCrash = async (page, stepName) => {
+        console.log(`[SmokeTest] CHECKING FOR CRASH: ${stepName}`);
+        const bodyText = await page.innerText('body');
+        if (bodyText.includes('Something went wrong')) {
+            throw new Error(`CRASH DETECTED at ${stepName}: "Something went wrong" found in body.`);
         }
-
-        // 1.8 Ensure a scene exists
-        await ensureSceneExists(page);
-
-        // Check that the title is correct or some element exists
-        await expect(page).toHaveTitle(/Papeterie Engine/);
-
-        // 2. Open first scene found (e.g. sailboat)
-        // const sceneCard = page.getByTestId('scene-item-sailboat').first();
-        // If not found, fall back to any scene item
-        const anyScene = page.locator('[data-testid^="scene-item-"]').first();
-
-        await expect(anyScene).toBeVisible();
-        await anyScene.click();
-
-        // 3. Play the scene to show canvas
-        const playButton = page.getByRole('button', { name: 'Play Scene' });
-        if (await playButton.isVisible()) {
-            await playButton.click();
-            // 4. Verify canvas element is present
-            await expect(page.locator('canvas')).toBeVisible();
-        } else {
-            // If no play button (maybe sprite view?), just check for image
-            await expect(page.locator('img').first()).toBeVisible();
+        if (consoleErrors.length > 0) {
+            const fatalErrors = consoleErrors.filter(err => !err.includes('HTMLMediaElement'));
+            if (fatalErrors.length > 0) {
+                throw new Error(`CRASH DETECTED at ${stepName}: Fatal console errors found:\n${fatalErrors.join('\n')}`);
+            }
         }
+        console.log(`[SmokeTest] No crash detected at ${stepName}.`);
+    };
 
-        // Wait a bit to ensure potential animations start (optional)
-        await page.waitForTimeout(1000);
-
-        // Check for no console errors?
-        // Listen for console events
+    test.beforeEach(({ page }) => {
+        consoleErrors = [];
         page.on('console', msg => {
-            if (msg.type() === 'error')
-                console.log(`Error text: "${msg.text()}"`);
+            if (msg.type() === 'error') {
+                console.log(`[SmokeTest] CONSOLE ERROR: ${msg.text()}`);
+                consoleErrors.push(msg.text());
+            }
+        });
+
+        page.on('pageerror', exception => {
+            console.log(`[SmokeTest] PAGE ERROR (Uncaught Exception): ${exception.message}`);
+            consoleErrors.push(`Uncaught exception: ${exception.message}`);
         });
     });
 
-    // Coverage collection hook
-    test.afterEach(async ({ page }, testInfo) => {
-        const coverage = await page.evaluate(() => window.__coverage__);
-        if (coverage) {
-            const __filename = fileURLToPath(import.meta.url);
-            const __dirname = dirname(__filename);
+    test('should NOT crash during basic navigation and playback @smoke', async ({ page }) => {
+        // 1. Navigate to dashboard
+        console.log('[SmokeTest] STEP 1: Navigating to dashboard...');
+        await page.goto('/');
+        await checkForCrash(page, 'Step 1: Dashboard Navigation');
 
-            // Sanitize test title for filename
-            const sanitizedTitle = testInfo.title.replace(/[^a-z0-9]/gi, '_').toLowerCase();
-
-            const coverageJSON = JSON.stringify(coverage);
-            // Ensure coverage directory exists
-            const coverageDir = join(__dirname, '..', '.nyc_output');
-            if (!fs.existsSync(coverageDir)) {
-                fs.mkdirSync(coverageDir, { recursive: true });
-            }
-            fs.writeFileSync(join(coverageDir, `coverage-${sanitizedTitle}.json`), coverageJSON);
+        // 2. Handle Login if needed
+        console.log('[SmokeTest] STEP 2: Handling Login...');
+        const loginButton = page.getByRole('button', { name: 'Enter Local Theater' });
+        if (await loginButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+            await loginButton.click();
+            await checkForCrash(page, 'Step 2: Post-Login');
+        } else {
+            console.log('[SmokeTest] Login button not visible, assuming session persisted.');
         }
+
+        // 3. Ensure a scene exists
+        console.log('[SmokeTest] STEP 3: Ensuring scene exists...');
+        await ensureSceneExists(page);
+        await checkForCrash(page, 'Step 3: After ensureSceneExists');
+
+        // 4. Open a scene
+        console.log('[SmokeTest] STEP 4: Opening a scene...');
+        const sceneItem = page.locator('[data-testid^="item-"]').first();
+        await expect(sceneItem, 'A scene item should be visible').toBeVisible();
+        await sceneItem.click();
+        await checkForCrash(page, 'Step 4: After clicking scene item');
+
+        // 5. Verify detail view loaded
+        console.log('[SmokeTest] STEP 5: Verifying detail view...');
+        await expect(page.locator('canvas, [data-testid="scene-detail-view"]')).toBeVisible({ timeout: 15000 });
+        await checkForCrash(page, 'Step 5: Detail View Loaded');
+
+        // 6. Verify Playback
+        console.log('[SmokeTest] STEP 6: Verifying playback...');
+        const playButton = page.getByRole('button', { name: 'Play Scene' });
+        if (await playButton.isVisible()) {
+            await playButton.click();
+            // Wait for canvas to be stable
+            await page.waitForTimeout(2000);
+            await checkForCrash(page, 'Step 6: During/After Playback');
+        } else {
+            console.log('[SmokeTest] Play button not visible in detail view.');
+        }
+
+        console.log('[SmokeTest] Final check for errors...');
+        await checkForCrash(page, 'Final Step');
+
+        console.log('[SmokeTest] Smoke test passed successfully.');
+    });
+
+    test.afterEach(async ({ page }) => {
+        // Double check for crash markers even if test passed
+        await checkForCrash(page, 'Test Cleanup');
     });
 });
