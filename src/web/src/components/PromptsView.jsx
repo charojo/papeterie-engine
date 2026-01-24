@@ -74,7 +74,7 @@ export const PromptsView = ({ user }) => {
     }, [fetchPrompts]);
 
     return (
-        <div className="flex h-full overflow-hidden">
+        <div className="flex h-full overflow-hidden bg-base">
             {/* Sidebar list */}
             <aside className="w-70 border-r flex flex-col bg-surface">
                 <div className="p-5 border-b">

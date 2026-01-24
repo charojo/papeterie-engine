@@ -258,6 +258,7 @@ export const SpriteSelectionDialog = ({
                 onSelect={onAdd}
                 onCreate={() => setShowUpload(true)}
                 onCancel={onClose}
+                cancelLabel="Close"
                 onRemove={handleRemove}
                 canRemove={canRemove}
                 onDelete={handleDelete}

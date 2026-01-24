@@ -53,9 +53,9 @@ export function DeleteConfirmationDialog({ isOpen, onClose, onConfirm, type, ass
     const modes = DELETE_MODES[type] || [];
     const [selectedMode, setSelectedMode] = useState(modes[0]?.id);
 
-    if (!isOpen) return null;
-
     useEffect(() => {
+        if (!isOpen) return;
+
         const handleKeyDown = (e) => {
             if (e.key === 'Escape') {
                 onClose();
@@ -63,7 +63,9 @@ export function DeleteConfirmationDialog({ isOpen, onClose, onConfirm, type, ass
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onClose]);
+    }, [isOpen, onClose]);
+
+    if (!isOpen) return null;
 
     const handleConfirm = () => {
         onConfirm(selectedMode);

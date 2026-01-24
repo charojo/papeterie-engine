@@ -103,6 +103,8 @@ describe('Commands', () => {
         });
 
         it('handles fetch errors', async () => {
+            const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+
             global.fetch.mockImplementationOnce(() => Promise.resolve({
                 ok: false,
                 text: () => Promise.resolve('Error from API')
@@ -114,6 +116,12 @@ describe('Commands', () => {
 
             await expect(cmd.execute()).rejects.toThrow('Failed to apply config: Error from API');
             expect(mockRefresh).not.toHaveBeenCalled();
+            expect(consoleSpy).toHaveBeenCalledWith(
+                expect.stringContaining('[Command:UpdateConfig] Failed to apply config:'),
+                'Error from API'
+            );
+
+            consoleSpy.mockRestore();
         });
     });
 });

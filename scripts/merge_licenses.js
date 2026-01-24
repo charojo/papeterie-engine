@@ -21,6 +21,20 @@ function readJsonFile(filePath) {
     }
 }
 
+function makePathRelative(absolutePath) {
+    if (!absolutePath || typeof absolutePath !== 'string') {
+        return absolutePath;
+    }
+
+    // Convert absolute path to relative from project root
+    if (path.isAbsolute(absolutePath)) {
+        const relativePath = path.relative(PROJECT_ROOT, absolutePath);
+        return relativePath;
+    }
+
+    return absolutePath;
+}
+
 function mergeLicenses() {
     console.log('Merging license files...');
 
@@ -28,11 +42,13 @@ function mergeLicenses() {
     const frontendLicenses = readJsonFile(FRONTEND_LICENSES);
     const backendLicenses = readJsonFile(BACKEND_LICENSES);
 
-    // Add source field to frontend licenses
+    // Add source field to frontend licenses and convert paths to relative
     const frontendWithSource = {};
     for (const [key, value] of Object.entries(frontendLicenses)) {
         frontendWithSource[key] = {
             ...value,
+            path: makePathRelative(value.path),
+            licenseFile: makePathRelative(value.licenseFile),
             source: 'frontend'
         };
     }

@@ -44,6 +44,8 @@ import {
     ArrowRight,
     LogIn,
     Keyboard,
+    Info,
+    User,
 } from 'lucide-react';
 
 const icons = {
@@ -89,12 +91,14 @@ const icons = {
     search: Search,
     crop: Crop,
     pointer: MousePointer,
+    info: Info,
     rotate: RotateCw,
     login: LogIn,
     arrowRight: ArrowRight,
     sortUp: ChevronUp,
     sortDown: ChevronDown,
     keyboard: Keyboard,
+    user: User,
 };
 
 const VARIANTS = {

@@ -124,16 +124,10 @@ describe('SceneDetailView Mocked', () => {
         expect(screen.getByTestId('sprite-list-editor')).toBeInTheDocument();
     });
 
-    it('shows optimization controls when not expanded', () => {
-        render(<SceneDetailView {...defaultProps} isExpanded={false} />);
+    it('shows optimization controls', () => {
+        render(<SceneDetailView {...defaultProps} />);
 
         expect(screen.getByPlaceholderText("e.g., 'Make the trees sway gently...' (Enter to apply)")).toBeInTheDocument();
-    });
-
-    it('hides optimization controls when expanded', () => {
-        render(<SceneDetailView {...defaultProps} isExpanded={true} />);
-
-        expect(screen.queryByPlaceholderText("e.g., 'Make the trees sway gently...' (Enter to apply)")).not.toBeInTheDocument();
     });
 
     it('updates visual prompt input', () => {

@@ -11,6 +11,7 @@ export const SceneSelectionDialog = ({ scenes, onSelect, onCreate, onCancel }) =
             onSelect={onSelect}
             onCreate={onCreate}
             onCancel={onCancel}
+            cancelLabel="Close"
             searchPlaceholder="Search scenes..."
             createLabel="Create"
             itemIcon="scene"

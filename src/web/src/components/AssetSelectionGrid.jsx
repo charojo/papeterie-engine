@@ -44,6 +44,7 @@ export const AssetSelectionGrid = ({
     showWorkshopIcon = () => false,
     searchPlaceholder = 'Search...',
     createLabel = 'Create',
+    cancelLabel = 'Cancel',
     itemIcon = 'scene',
     renderThumbnail,
     getItemName = (item) => item?.name || 'Unnamed',
@@ -97,7 +98,7 @@ export const AssetSelectionGrid = ({
     };
 
     return (
-        <div className="asset-selection-grid-container">
+        <div className="asset-selection-grid-container bg-base">
             <div className="asset-selection-grid-header">
                 <h2>{title}</h2>
                 {headerMiddle && <div className="asset-selection-grid-header-middle">{headerMiddle}</div>}
@@ -112,9 +113,8 @@ export const AssetSelectionGrid = ({
                         <Button
                             variant="secondary"
                             onClick={onCancel}
-                            icon="close"
                         >
-                            Cancel
+                            {cancelLabel}
                         </Button>
                     )}
                 </div>
@@ -176,6 +176,8 @@ export const AssetSelectionGrid = ({
                                             className="asset-item-action-btn workshop"
                                             onClick={(e) => handleWorkshopClick(e, item)}
                                             title="Open in Workshop"
+                                            aria-label="Open in Workshop"
+                                            data-testid="action-workshop"
                                         >
                                             <Icon name="optimize" size={14} />
                                         </button>
@@ -185,6 +187,8 @@ export const AssetSelectionGrid = ({
                                             className="asset-item-action-btn remove"
                                             onClick={(e) => handleRemoveClick(e, item)}
                                             title={getRemoveTooltip(item)}
+                                            aria-label={getRemoveTooltip(item)}
+                                            data-testid="action-remove"
                                         >
                                             <Icon name="close" size={14} />
                                         </button>
@@ -194,6 +198,8 @@ export const AssetSelectionGrid = ({
                                             className="asset-item-action-btn delete"
                                             onClick={(e) => handleDeleteClick(e, item)}
                                             title={`Delete "${getItemName(item)}" permanently`}
+                                            aria-label={`Delete "${getItemName(item)}" permanently`}
+                                            data-testid="action-delete"
                                         >
                                             <Icon name="delete" size={14} />
                                         </button>

@@ -72,12 +72,12 @@ test.describe('Sprite Lifecycle E2E', () => {
 
             const spriteCardLibrary = page.locator(`[data-testid="item-${spriteName}"]`);
             await spriteCardLibrary.hover();
-            const libraryRemoveBtn = spriteCardLibrary.locator('button[title^="Remove"]');
+            const libraryRemoveBtn = spriteCardLibrary.locator('[data-testid="action-remove"]');
             await libraryRemoveBtn.click();
 
             // Confirm "In Scene" indicator is gone or just check sidebar
             // The close button has text "Cancel" in the grid header
-            await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+            await page.getByRole('button', { name: 'Close', exact: true }).click();
             await expect(page.locator(`[id="sprite-list-item-${spriteName}"]`)).not.toBeVisible();
 
             // 7. Delete Permanently via Add Sprite Dialog
@@ -87,7 +87,7 @@ test.describe('Sprite Lifecycle E2E', () => {
 
             const spriteCardDelete = page.locator(`[data-testid="item-${spriteName}"]`);
             await spriteCardDelete.hover();
-            const deleteBtn = spriteCardDelete.locator('button[title^="Delete"]');
+            const deleteBtn = spriteCardDelete.locator('[data-testid="action-delete"]');
             await deleteBtn.click();
 
             // Handle DeleteConfirmationDialog

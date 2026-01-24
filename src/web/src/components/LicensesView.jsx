@@ -1,136 +1,168 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { StandardViewLayout } from './StandardViewLayout';
 import licenses from '../licenses.json';
 
 export const LicensesView = ({ onBack }) => {
-    const [expandedId, setExpandedId] = useState(null);
-    const currentYear = new Date().getFullYear();
+    const [searchQuery, setSearchQuery] = useState('');
 
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (e.key === 'Escape') {
-                onBack();
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onBack]);
+    // Process data once
+    const allLicenses = useMemo(() => {
+        return Object.entries(licenses).map(([nameVersion, info]) => {
+            const atIndex = nameVersion.lastIndexOf('@');
+            const name = nameVersion.substring(0, atIndex);
+            const version = nameVersion.substring(atIndex + 1);
+            return {
+                id: nameVersion,
+                name,
+                version,
+                ...info
+            };
+        }).sort((a, b) => a.name.localeCompare(b.name));
+    }, []);
 
-    // Convert object to array for easier mapping
-    const licenseList = Object.entries(licenses).map(([nameVersion, info]) => {
-        const atIndex = nameVersion.lastIndexOf('@');
-        const name = nameVersion.substring(0, atIndex);
-        const version = nameVersion.substring(atIndex + 1);
-        return {
-            id: nameVersion,
-            name,
-            version,
-            ...info
-        };
-    });
+    // Filter based on search
+    const filteredLicenses = useMemo(() => {
+        if (!searchQuery) return allLicenses;
+        const lowerQ = searchQuery.toLowerCase();
+        return allLicenses.filter(pkg =>
+            pkg.name.toLowerCase().includes(lowerQ) ||
+            (pkg.primaryUse && pkg.primaryUse.toLowerCase().includes(lowerQ))
+        );
+    }, [allLicenses, searchQuery]);
 
-    const toggleExpand = (id) => {
-        setExpandedId(expandedId === id ? null : id);
-    };
+    const searchAction = (
+        <div className="relative w-full md:w-64">
+            <input
+                type="text"
+                placeholder="Search..."
+                className="input h-9 w-full text-sm"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                autoFocus
+            />
+        </div>
+    );
 
     return (
-        <div className="flex flex-col h-full bg-base overflow-hidden relative">
-            <header className="flex justify-between items-center border-b border-muted p-5 bg-base z-10">
-                <div>
-                    <h1 className="m-0 text-2xl font-bold flex items-center gap-3">
-                        <Icon name="app" variant="roomy" color="var(--color-primary)" />
-                        Open Source Licenses
-                    </h1>
-                    <p className="text-muted m-0 mt-1">
-                        Open source software used in this project (frontend and backend).
-                    </p>
-                </div>
-                <Button onClick={onBack} icon="close">Close</Button>
-            </header>
-
-            <div className="flex-1 overflow-y-auto p-5 md:p-10">
-                <div className="flex flex-col gap-4 max-w-4xl mx-auto">
-                    {licenseList.map((pkg) => {
-                        const isExpanded = expandedId === pkg.id;
-                        return (
-                            <div
-                                key={pkg.id}
-                                className={`rounded-lg border transition-colors overflow-hidden ${isExpanded ? 'border-primary shadow-sm bg-surface' : 'border-border bg-surface'}`}
-                            >
-                                <button
-                                    className="w-full text-left p-4 flex justify-between items-start hover:bg-elevated/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
-                                    onClick={() => toggleExpand(pkg.id)}
-                                    aria-expanded={isExpanded}
-                                >
-                                    <div>
-                                        <h3 className="text-lg font-semibold text-main m-0 flex items-center gap-2">
-                                            {pkg.name}
-                                            <Icon
-                                                name="chevronRight"
-                                                size={16}
-                                                className={`transition-transform duration-200 text-muted ${isExpanded ? 'rotate-90' : ''}`}
-                                            />
-                                        </h3>
-                                        <span className="text-xs text-muted font-mono">{pkg.version}</span>
-                                    </div>
-                                    <div className="flex gap-2">
-                                        <span className={`px-2 py-1 rounded text-xs font-medium border ${pkg.source === 'frontend' ? 'bg-blue-500/10 text-blue-400 border-blue-500/30' : 'bg-green-500/10 text-green-400 border-green-500/30'}`}>
-                                            {pkg.source === 'frontend' ? 'Frontend' : 'Backend'}
-                                        </span>
-                                        <span className="px-2 py-1 rounded bg-elevated text-xs font-medium text-main border border-border">
-                                            {pkg.licenses}
-                                        </span>
-                                    </div>
-                                </button>
-
-                                {isExpanded && (
-                                    <div className="px-4 pb-4 pt-0 border-t border-muted/50 bg-base">
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 text-sm">
-                                            <div>
-                                                <h4 className="text-xs font-semibold text-subtle uppercase tracking-wide mb-1">Repository</h4>
-                                                {pkg.repository ? (
-                                                    <a
-                                                        href={pkg.repository}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="text-primary hover:underline break-all flex items-center gap-1"
-                                                    >
-                                                        {pkg.repository} <Icon name="scene" variant="tight" size={10} />
-                                                    </a>
-                                                ) : (
-                                                    <span className="text-muted italic">No repository URL provided.</span>
-                                                )}
-                                            </div>
-
-                                            {pkg.publisher && (
-                                                <div>
-                                                    <h4 className="text-xs font-semibold text-subtle uppercase tracking-wide mb-1">Publisher</h4>
-                                                    <div className="text-main">{pkg.publisher}</div>
-                                                    {pkg.email && <div className="text-muted text-xs">{pkg.email}</div>}
-                                                    {pkg.url && (
-                                                        <a
-                                                            href={pkg.url}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-primary hover:underline text-xs block mt-1"
-                                                        >
-                                                            {pkg.url}
-                                                        </a>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                    <div className="text-center text-muted text-xs mt-8 pb-8">
-                        &copy; {currentYear} Generic Corp. All rights reserved.
+        <StandardViewLayout
+            title="Open Source Licenses"
+            description="Papeterie Engine uses these awesome open source projects."
+            icon="info"
+            onClose={onBack}
+            actions={searchAction}
+        >
+            <div className="space-y-4 max-w-4xl mx-auto">
+                {filteredLicenses.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-12 text-muted opacity-60">
+                        <Icon name="search" size={32} className="mb-3" />
+                        <p className="text-sm">No libraries found.</p>
                     </div>
+                ) : (
+                    <div className="flex flex-col gap-2">
+                        {filteredLicenses.map((pkg) => (
+                            <LicenseItem key={pkg.id} pkg={pkg} />
+                        ))}
+                    </div>
+                )}
+
+                <div className="text-center pt-8 pb-4 text-xs text-muted opacity-50">
+                    © {new Date().getFullYear()} Papeterie Engine. Distributed under open source terms.
                 </div>
             </div>
+        </StandardViewLayout>
+    );
+};
+
+const LicenseItem = ({ pkg }) => {
+    const [expanded, setExpanded] = useState(false);
+
+    return (
+        <div
+            className={`
+                rounded-lg border transition-all duration-200 cursor-pointer overflow-hidden
+                ${expanded
+                    ? 'bg-elevated border-primary/40 shadow-md transform scale-[1.01]'
+                    : 'bg-elevated border-border shadow-sm hover:border-border-highlight'
+                }
+            `}
+            onClick={() => setExpanded(!expanded)}
+        >
+            {/* Header Row - Matches KeymapView Item Style */}
+            <div className="flex items-center justify-between p-4">
+                <div className="flex items-center gap-3">
+                    <div className="flex flex-col">
+                        <span className={`font-medium text-sm transition-colors ${expanded ? 'text-primary' : 'text-main'}`}>
+                            {pkg.name}
+                        </span>
+                        <span className="text-xs text-muted truncate max-w-[300px]">
+                            {pkg.primaryUse}
+                        </span>
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                    <span className="text-[10px] font-mono text-muted bg-base px-1.5 py-0.5 rounded border border-border/50">
+                        v{pkg.version}
+                    </span>
+                    <Icon
+                        name="chevronDown"
+                        size={14}
+                        className={`text-muted transition-transform duration-200 ${expanded ? 'rotate-180 text-primary' : ''}`}
+                    />
+                </div>
+            </div>
+
+            {/* Expanded Content - Darker Background for separation */}
+            {expanded && (
+                <div className="bg-surface border-t border-border p-4 animate-in slide-in-from-top-1 shadow-inner">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+
+                        {/* Column 1: Source & License */}
+                        <div className="space-y-3">
+                            <div>
+                                <span className="text-[10px] uppercase tracking-wider text-muted font-bold block mb-1">Source</span>
+                                <div className="flex items-center gap-2">
+                                    {pkg.repository && (
+                                        <a
+                                            href={pkg.repository}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-2 text-primary hover:underline min-w-0"
+                                            onClick={e => e.stopPropagation()}
+                                        >
+                                            <Icon name="scene" size={12} className="flex-shrink-0" />
+                                            <span className="text-xs truncate">{pkg.repository}</span>
+                                        </a>
+                                    )}
+
+                                </div>
+                            </div>
+
+                            <div>
+                                <span className="text-[10px] uppercase tracking-wider text-muted font-bold block mb-1">License</span>
+                                <span className="font-mono text-xs text-main">{pkg.licenses}</span>
+                            </div>
+                        </div>
+
+                        {/* Column 2: Publisher & Links */}
+                        <div className="space-y-3">
+                            {pkg.publisher && (
+                                <div>
+                                    <span className="text-[10px] uppercase tracking-wider text-muted font-bold block mb-1">Publisher</span>
+                                    <div className="flex items-center gap-2 text-main">
+                                        <Icon name="user" size={12} className="opacity-50" />
+                                        <span className="truncate">{pkg.publisher}</span>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Repository link moved to Source field */}
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

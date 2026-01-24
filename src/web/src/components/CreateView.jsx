@@ -8,7 +8,7 @@ export function CreateView({ onCreated }) {
     const [selectedType, setSelectedType] = useState('scene-gen'); // 'sprite' | 'scene-upload' | 'scene-gen'
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '32px', padding: '24px', height: '100%', overflowY: 'auto' }}>
+        <div className="bg-base" style={{ display: 'flex', flexDirection: 'column', gap: '32px', padding: '24px', height: '100%', overflowY: 'auto' }}>
 
             {/* Selection Tiles */}
             <div style={{ display: 'flex', gap: '24px', justifyContent: 'flex-start' }}>
