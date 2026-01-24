@@ -130,12 +130,17 @@ export function useLayerOperations(asset, refresh, executeCommand) {
     }, [asset.config, asset.name, refresh, executeCommand]);
 
     const handleRemoveLayer = useCallback(async (spriteName, onSuccess) => {
-        if (!asset.config) return;
+        console.log(`[useLayerOperations] Removing layer: ${spriteName} from scene: ${asset.name}`);
+        if (!asset.config) {
+            console.warn('[useLayerOperations] No asset configuration found, aborting removal');
+            return;
+        }
         const updatedConfig = JSON.parse(JSON.stringify(asset.config));
         updatedConfig.layers = (updatedConfig.layers || []).filter(l => l.sprite_name !== spriteName);
 
         try {
             if (executeCommand) {
+                console.log('[useLayerOperations] Executing RemoveLayer command');
                 const command = new UpdateConfigCommand(
                     'scene',
                     asset.name,
@@ -147,6 +152,7 @@ export function useLayerOperations(asset, refresh, executeCommand) {
                 await executeCommand(command);
                 if (onSuccess) onSuccess();
             } else {
+                console.log('[useLayerOperations] Directly updating config for removal');
                 const res = await fetch(`${API_BASE}/scenes/${encodeURIComponent(asset.name)}/config`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
@@ -158,14 +164,17 @@ export function useLayerOperations(asset, refresh, executeCommand) {
                 await refresh();
             }
         } catch (e) {
+            console.error('[useLayerOperations] Removal failed:', e);
             toast.error(`Failed to remove layer: ${e.message}`);
         }
     }, [asset.config, asset.name, refresh, executeCommand]);
 
     const handleDeleteSprite = useCallback(async (spriteName, onSuccess) => {
+        console.warn(`[useLayerOperations] IRREVERSIVELY Deleting sprite asset: ${spriteName}`);
         try {
             // First remove from scene if present
             if (asset.config) {
+                console.log(`[useLayerOperations] Removing ${spriteName} from current scene before asset deletion`);
                 const updatedConfig = JSON.parse(JSON.stringify(asset.config));
                 updatedConfig.layers = (updatedConfig.layers || []).filter(l => l.sprite_name !== spriteName);
 
@@ -177,13 +186,17 @@ export function useLayerOperations(asset, refresh, executeCommand) {
             }
 
             // Then delete the sprite asset
-            const res = await fetch(`${API_BASE}/sprites/${spriteName}?mode=delete`, { method: 'DELETE' });
+            const url = `${API_BASE}/sprites/${spriteName}?mode=delete`;
+            console.log(`[useLayerOperations] Fetching DELETE ${url}`);
+            const res = await fetch(url, { method: 'DELETE' });
             if (!res.ok) throw new Error((await res.json()).detail);
 
+            console.log(`[useLayerOperations] Successfully deleted sprite asset: ${spriteName}`);
             toast.success(`Deleted sprite "${spriteName}" permanently`);
             if (onSuccess) onSuccess();
             await refresh();
         } catch (e) {
+            console.error('[useLayerOperations] Deletion failed:', e);
             toast.error(`Failed to delete sprite: ${e.message}`);
         }
     }, [asset.config, asset.name, refresh]);

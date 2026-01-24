@@ -35,13 +35,14 @@ export function TheatreStage({
     // New Props for Unified Toolbar
     isSpriteVisible,
     onToggleSpriteVisibility,
-    onDeleteSprite,
+    onRemoveSprite,
     onAddBehavior,
     onSave,
     hasChanges,
     onPlayPause,
-    inputContext = 'vis', // 'vis' | 'timeline'
+    inputContext = 'vis', // 'vis' | 'timeline' | 'list'
     onTimelineArrow,
+    onListArrow,
     userId = 'default'
 }) {
     const canvasRef = useRef(null);
@@ -126,6 +127,11 @@ export function TheatreStage({
 
     // Sync isPlaying prop with local isPaused and Theatre engine
     useEffect(() => {
+        // Debug prop availability
+        if (inputContext === 'list') {
+            // log.debug(`[TheatreStage] List Context Active. onListArrow present: ${!!onListArrow}`);
+        }
+
         const shouldBePaused = !isPlaying;
         if (isPaused !== shouldBePaused) {
             setIsPaused(shouldBePaused);
@@ -595,8 +601,19 @@ export function TheatreStage({
 
                 // Context-Aware Override: Timeline Mode
                 if (inputContext === 'timeline' && onTimelineArrow) {
+                    console.log(`[TheatreStage] Arrow Key in Timeline Context: ${e.code}. Modifiers:`, { shiftKey: e.shiftKey });
                     e.preventDefault();
-                    onTimelineArrow(e.code);
+                    onTimelineArrow(e.code, { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey });
+                    return;
+                } else if (inputContext === 'timeline' && !onTimelineArrow) {
+                    console.warn('[TheatreStage] Timeline context but no handler!');
+                }
+
+                // Context-Aware Override: List Mode
+                if (inputContext === 'list' && onListArrow) {
+                    console.log(`[TheatreStage] Arrow Key in List Context: ${e.code}. Modifiers:`, { shiftKey: e.shiftKey });
+                    e.preventDefault();
+                    onListArrow(e.code, { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey });
                     return;
                 }
 
@@ -696,7 +713,7 @@ export function TheatreStage({
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
         };
-    }, [selectedSprite, onPlayPause, onSpritePositionChanged, onSpriteScaleChanged, inputContext, onTimelineArrow, zoom, setZoom, recenterCameraOnSprite]);
+    }, [selectedSprite, onPlayPause, onSpritePositionChanged, onSpriteScaleChanged, inputContext, onTimelineArrow, onListArrow, zoom, setZoom, recenterCameraOnSprite]);
 
     return (
         <div ref={containerRef} className="theatre-stage-container" style={{ ...style }}>
@@ -979,14 +996,14 @@ export function TheatreStage({
                             icon="crop"
                         />
 
-                        {/* Delete */}
-                        {onDeleteSprite && (
+                        {/* Remove */}
+                        {onRemoveSprite && (
                             <Button
                                 variant="icon"
                                 size="sm"
-                                onClick={onDeleteSprite}
-                                title="Delete Sprite"
-                                icon="delete"
+                                onClick={onRemoveSprite}
+                                title="Remove from Scene"
+                                icon="close"
                             />
                         )}
 

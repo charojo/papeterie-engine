@@ -399,10 +399,11 @@ export const TimelineEditor = React.memo(function TimelineEditor({
     const hoverTimeoutRef = useRef(null);
 
     const handleItemMouseEnter = (e, targetItem, z) => {
-        if (draggingKeyframe || contextMenu) return;
+        if (draggingKeyframe || contextMenu || !containerRef.current) return;
         if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
 
         const rect = e.currentTarget.getBoundingClientRect();
+        const containerRect = containerRef.current.getBoundingClientRect();
 
         // Find overlapping items (Same Layer, Same Time)
         const laneItems = lanes[z] || [];
@@ -413,11 +414,45 @@ export const TimelineEditor = React.memo(function TimelineEditor({
         if (overlapping.length > 0) {
             setHoveredItems(overlapping.map(it => ({ ...it, z }))); // Inject Z for display
 
-            // Anchor: Bottom-Right of Thumbnail with ~10% overlap
-            setHoverPosition({
-                x: rect.right - (rect.width * 0.1),
-                y: rect.bottom - (rect.height * 0.1)
-            });
+            const container = containerRef.current;
+            const scrollLeft = container.scrollLeft;
+            const scrollTop = container.scrollTop;
+            const scrollWidth = container.scrollWidth;
+            const RULER_HEIGHT = 24;
+
+            // 1. Horizontal Positioning (Right of thumbnail with slight overlap)
+            const POPUP_WIDTH = 140;
+            let x = (rect.right - containerRect.left) + scrollLeft - (rect.width * 0.1);
+            if (x + POPUP_WIDTH > scrollWidth) {
+                // Flip to left side if it would overflow
+                x = Math.max(0, (rect.left - containerRect.left) + scrollLeft - POPUP_WIDTH + (rect.width * 0.1));
+            }
+
+            // 2. Vertical Positioning (Adaptive)
+            const visibleTop = scrollTop + RULER_HEIGHT;
+            const visibleHeight = container.clientHeight - RULER_HEIGHT;
+            const itemCenterY = (rect.top + rect.bottom) / 2 - containerRect.top + scrollTop;
+
+            let y, height;
+            if (overlapping.length > 5) {
+                // STRETCH MODE: Pin to top/bottom of visible area
+                y = visibleTop;
+                height = visibleHeight;
+            } else {
+                // CENTER MODE: Center on item, constrained to visible area
+                const ITEM_HEIGHT = 38; // Estimate button + gap
+                const HEADER_HEIGHT = 28;
+                const estimatedHeight = (overlapping.length * ITEM_HEIGHT) + HEADER_HEIGHT;
+
+                const cappedHeight = Math.min(estimatedHeight, visibleHeight);
+                y = Math.max(visibleTop, Math.min(
+                    itemCenterY - (cappedHeight / 2),
+                    visibleTop + visibleHeight - cappedHeight
+                ));
+                height = cappedHeight;
+            }
+
+            setHoverPosition({ x, y, height });
         }
     };
 
@@ -440,20 +475,8 @@ export const TimelineEditor = React.memo(function TimelineEditor({
     };
 
     useEffect(() => {
-        // Clear hover when scrolling
-        const container = containerRef.current;
-        if (!container) return;
-
-        const handleScroll = () => {
-            if (hoveredItems.length > 0) {
-                setHoveredItems([]);
-                setHoverPosition(null);
-            }
-        };
-
-        container.addEventListener('scroll', handleScroll);
-        return () => container.removeEventListener('scroll', handleScroll);
-    }, [hoveredItems.length]);
+        // Hover cleanup is now handled by timers and manual leaves to allow anchoring during scroll
+    }, []);
 
     return (
         <div
@@ -516,204 +539,257 @@ export const TimelineEditor = React.memo(function TimelineEditor({
                 className="flex-1 overflow-auto relative"
                 ref={containerRef}
             >
-                {/* Ruler - Must be at top level of scrolling container for sticky to work */}
+                {/* Content Wrapper - Enforces min-height and width for sticky/absolute children */}
                 <div
-                    data-testid="timeline-ruler"
-                    className="timeline-ruler-container"
+                    className="min-h-full relative isolate"
                     style={{
                         /* Robust Width Logic: Ensures we are at least 100% for filling, but expand for zoom */
                         width: `calc(max(100%, var(--timeline-header-width) + (${duration * zoom}px) + 100px + var(--timeline-padding-left)))`,
                     }}
-                    onMouseDown={handleMouseDown}
                 >
-                    <div className="timeline-ruler-header"></div>
-                    <div className="flex-1 relative overflow-hidden">
-                        {(() => {
-                            // Adaptive tick intervals based on zoom
-                            // At low zoom, show fewer ticks; at high zoom, show more
-                            const majorInterval = zoom < 15 ? 5 : zoom < 30 ? 2 : 1; // Major ticks with text
-                            const minorInterval = zoom < 15 ? 1 : zoom < 30 ? 0.5 : 0.5; // Minor ticks
-                            const subTickInterval = zoom >= 50 ? 0.1 : zoom >= 30 ? 0.25 : null; // Subticks only when zoomed in
+                    {/* Ruler - Must be sticky within the wrapper */}
+                    <div
+                        data-testid="timeline-ruler"
+                        className="timeline-ruler-container"
+                        onMouseDown={handleMouseDown}
+                    >
+                        <div className="timeline-ruler-header"></div>
+                        <div className="flex-1 relative overflow-hidden">
+                            {(() => {
+                                // Adaptive tick intervals based on zoom
+                                // At low zoom, show fewer ticks; at high zoom, show more
+                                const majorInterval = zoom < 15 ? 5 : zoom < 30 ? 2 : 1; // Major ticks with text
+                                const minorInterval = zoom < 15 ? 1 : zoom < 30 ? 0.5 : 0.5; // Minor ticks
+                                const subTickInterval = zoom >= 50 ? 0.1 : zoom >= 30 ? 0.25 : null; // Subticks only when zoomed in
 
-                            const ticks = [];
+                                const ticks = [];
 
-                            // Render subticks first (lowest layer)
-                            if (subTickInterval) {
-                                for (let t = 0; t <= duration; t += subTickInterval) {
-                                    // Skip if this aligns with a minor or major tick
-                                    if (t % minorInterval === 0) continue;
+                                // Render subticks first (lowest layer)
+                                if (subTickInterval) {
+                                    for (let t = 0; t <= duration; t += subTickInterval) {
+                                        // Skip if this aligns with a minor or major tick
+                                        if (t % minorInterval === 0) continue;
+                                        ticks.push(
+                                            <div
+                                                key={`sub-${t}`}
+                                                className="timeline-track-tick"
+                                                style={{ left: (t * zoom) + PADDING_LEFT }}
+                                            >
+                                                <div className="timeline-tick-line h-3px" />
+                                            </div>
+                                        );
+                                    }
+                                }
+
+                                // Render minor ticks
+                                for (let t = 0; t <= duration; t += minorInterval) {
+                                    // Skip if this aligns with a major tick
+                                    if (t % majorInterval === 0) continue;
                                     ticks.push(
                                         <div
-                                            key={`sub-${t}`}
+                                            key={`minor-${t}`}
                                             className="timeline-track-tick"
                                             style={{ left: (t * zoom) + PADDING_LEFT }}
                                         >
-                                            <div className="timeline-tick-line h-3px" />
+                                            <div className="timeline-tick-line h-6px" />
                                         </div>
                                     );
                                 }
-                            }
 
-                            // Render minor ticks
-                            for (let t = 0; t <= duration; t += minorInterval) {
-                                // Skip if this aligns with a major tick
-                                if (t % majorInterval === 0) continue;
-                                ticks.push(
-                                    <div
-                                        key={`minor-${t}`}
-                                        className="timeline-track-tick"
-                                        style={{ left: (t * zoom) + PADDING_LEFT }}
-                                    >
-                                        <div className="timeline-tick-line h-6px" />
-                                    </div>
-                                );
-                            }
-
-                            // Render major ticks with centered text on top, large tick on bottom
-                            for (let sec = 0; sec <= duration; sec += majorInterval) {
-                                ticks.push(
-                                    <div
-                                        key={`major-${sec}`}
-                                        className="timeline-track-tick"
-                                        style={{ left: (sec * zoom) + PADDING_LEFT }}
-                                    >
-                                        {/* Centered time label at top */}
-                                        <div className="absolute  text-subtle text-xxs timeline-major-tick-label">
-                                            {sec}s
+                                // Render major ticks with centered text on top, large tick on bottom
+                                for (let sec = 0; sec <= duration; sec += majorInterval) {
+                                    ticks.push(
+                                        <div
+                                            key={`major-${sec}`}
+                                            className="timeline-track-tick"
+                                            style={{ left: (sec * zoom) + PADDING_LEFT }}
+                                        >
+                                            {/* Centered time label at top */}
+                                            <div className="absolute  text-subtle text-xxs timeline-major-tick-label">
+                                                {sec}s
+                                            </div>
+                                            {/* Large tick at bottom */}
+                                            <div className="timeline-tick-line h-10px" />
                                         </div>
-                                        {/* Large tick at bottom */}
-                                        <div className="timeline-tick-line h-10px" />
+                                    );
+                                }
+                                return ticks;
+                            })()}
+                            {/* Time Offset Markers - Triangles for behavior keyframes */}
+                            {behaviorTimeOffsets.map(offset => {
+                                const isSelectedOffset = selectedKeyframe && Math.abs(selectedKeyframe.time - offset) < 0.01;
+                                return (
+                                    <div
+                                        key={`offset-${offset}`}
+                                        data-testid="time-offset-marker"
+                                        className="timeline-track-tick"
+                                        style={{
+                                            left: (offset * zoom) + PADDING_LEFT,
+                                            width: '1px'
+                                        }}
+                                        title={`Keyframe at ${offset.toFixed(1)}s`}
+                                    >
+                                        {/* Upward-pointing triangle at bottom of ruler */}
+                                        <div className={`timeline-offset-marker-triangle ${isSelectedOffset ? 'selected' : ''}`} />
                                     </div>
                                 );
-                            }
-                            return ticks;
-                        })()}
-                        {/* Time Offset Markers - Triangles for behavior keyframes */}
-                        {behaviorTimeOffsets.map(offset => {
-                            const isSelectedOffset = selectedKeyframe && Math.abs(selectedKeyframe.time - offset) < 0.01;
+                            })}
+                        </div>
+                    </div >
+
+                    <div
+                        className="min-h-full"
+                    >
+
+                        {/* Fixed Headers Column Background */}
+                        <div className="timeline-lane-header-bg" />
+                        {sortedZDepths.map((z) => {
+                            const items = lanes[z];
+
                             return (
                                 <div
-                                    key={`offset-${offset}`}
-                                    data-testid="time-offset-marker"
-                                    className="timeline-track-tick"
-                                    style={{
-                                        left: (offset * zoom) + PADDING_LEFT,
-                                        width: '1px'
-                                    }}
-                                    title={`Keyframe at ${offset.toFixed(1)}s`}
+                                    key={z}
+                                    ref={el => laneRefs.current[z] = el}
+                                    className="border-b-subtle flex relative h-track"
                                 >
-                                    {/* Upward-pointing triangle at bottom of ruler */}
-                                    <div className={`timeline-offset-marker-triangle ${isSelectedOffset ? 'selected' : ''}`} />
+                                    {/* Header */}
+                                    <div
+                                        className="timeline-lane-header"
+                                        title={`Layer ${z} (${z >= 25 ? 'Front' : 'Back'})\nHigher Z = Foreground`}
+                                    >
+                                        {z}
+                                    </div>
+
+                                    {/* Track Content */}
+                                    <div className="flex-1 relative overflow-hidden">
+                                        {/* Swimlane separator line - visible full-width line at bottom */}
+                                        <div className="timeline-swimlane-separator" />
+                                        {items.map(item => {
+                                            const isDragging = draggingKeyframe && draggingKeyframe.id === item.key;
+                                            const isSelected = selectedLayer === item.sprite.sprite_name;
+                                            // Check if this specific keyframe is the primary selection
+                                            const isPrimarySelected = selectedKeyframe &&
+                                                selectedKeyframe.spriteName === item.sprite.sprite_name &&
+                                                ((item.type === 'behavior' && selectedKeyframe.behaviorIndex === item.behaviorIndex) ||
+                                                    (item.type === 'base' && selectedKeyframe.behaviorIndex === null));
+
+                                            // Tooltip for debugging
+                                            const itemTitle = item.type === 'base'
+                                                ? `Base: ${item.sprite.sprite_name} (Z:${z})`
+                                                : `Behavior: ${item.sprite.sprite_name} (Index:${item.behaviorIndex}, Time:${item.time}s, Z:${z})`;
+
+                                            // Image URL - use image_url if available for scene-based sprites
+                                            const src = item.sprite.image_url
+                                                ? `${assetBaseUrl}${item.sprite.image_url}`
+                                                : `${assetBaseUrl}/users/default/sprites/${item.sprite.sprite_name}/${item.sprite.sprite_name}.png`;
+
+                                            return (
+                                                <div
+                                                    key={item.key}
+                                                    className={`timeline-keyframe-card ${isSelected ? 'selected' : ''} ${isPrimarySelected ? 'selected-primary' : ''} ${isDragging ? 'dragging' : ''}`}
+                                                    style={{
+                                                        left: (isDragging && draggingKeyframe.currentX !== undefined) ? draggingKeyframe.currentX : (item.time * zoom) + PADDING_LEFT - 14.5,
+                                                    }}
+                                                    title={itemTitle}
+                                                    onMouseDown={(e) => handleItemDragStart(e, item, z)}
+                                                    onContextMenu={(e) => handleContextMenu(e, item, z)}
+                                                    onMouseEnter={(e) => handleItemMouseEnter(e, item, z)}
+                                                    onMouseLeave={handleItemMouseLeave}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        log.debug(`Keyframe clicked: ${item.sprite.sprite_name}, time: ${item.time}s`);
+                                                        // Mark that selection is from a timeline click - skip auto-scroll
+                                                        skipScrollRef.current = true;
+                                                        onSelectLayer && onSelectLayer(item.sprite.sprite_name);
+                                                        // Report specific keyframe selection
+                                                        onKeyframeSelect && onKeyframeSelect(
+                                                            item.sprite.sprite_name,
+                                                            item.type === 'behavior' ? item.behaviorIndex : null,
+                                                            item.time
+                                                        );
+                                                        // Advance timekeeper to keyframe offset
+                                                        onTimeChange && onTimeChange(item.time);
+                                                    }}
+                                                >
+                                                    <img
+                                                        src={src}
+                                                        alt={item.sprite.sprite_name}
+                                                        className="w-full h-full object-contain"
+                                                        draggable={false}
+                                                        onError={(e) => { e.target.style.display = 'none'; e.target.parentNode.style.backgroundColor = 'var(--color-text-muted)'; }}
+                                                    />
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
                             );
                         })}
-                    </div>
-                </div >
 
-                <div
-                    className="min-h-full"
-                    style={{
-                        /* Matches Ruler Width: Essential for synchronized scrolling */
-                        width: `calc(max(100%, var(--timeline-header-width) + (${duration * zoom}px) + 100px + var(--timeline-padding-left)))`,
-                    }}
-                >
-
-                    {/* Fixed Headers Column Background */}
-                    <div className="timeline-lane-header-bg" />
-                    {sortedZDepths.map((z) => {
-                        const items = lanes[z];
-
-                        return (
-                            <div
-                                key={z}
-                                ref={el => laneRefs.current[z] = el}
-                                className="border-b-subtle flex relative h-track"
-                            >
-                                {/* Header */}
+                        {/* Hover Popup for Overlapping Sprites - Anchored inside scrolling content */}
+                        {
+                            hoveredItems.length > 0 && hoverPosition && (
                                 <div
-                                    className="timeline-lane-header"
-                                    title={`Layer ${z} (${z >= 25 ? 'Front' : 'Back'})\nHigher Z = Foreground`}
+                                    className="timeline-hover-popup"
+                                    style={{
+                                        left: hoverPosition.x,
+                                        top: hoverPosition.y,
+                                        height: hoverPosition.height
+                                    }}
+                                    onMouseEnter={handlePopupMouseEnter}
+                                    onMouseLeave={handlePopupMouseLeave}
+                                    onWheel={(e) => e.stopPropagation()}
                                 >
-                                    {z}
-                                </div>
-
-                                {/* Track Content */}
-                                <div className="flex-1 relative overflow-hidden">
-                                    {/* Swimlane separator line - visible full-width line at bottom */}
-                                    <div className="timeline-swimlane-separator" />
-                                    {items.map(item => {
-                                        const isDragging = draggingKeyframe && draggingKeyframe.id === item.key;
-                                        const isSelected = selectedLayer === item.sprite.sprite_name;
-                                        // Check if this specific keyframe is the primary selection
-                                        const isPrimarySelected = selectedKeyframe &&
-                                            selectedKeyframe.spriteName === item.sprite.sprite_name &&
-                                            ((item.type === 'behavior' && selectedKeyframe.behaviorIndex === item.behaviorIndex) ||
-                                                (item.type === 'base' && selectedKeyframe.behaviorIndex === null));
-
-                                        // Tooltip for debugging
-                                        const itemTitle = item.type === 'base'
-                                            ? `Base: ${item.sprite.sprite_name} (Z:${z})`
-                                            : `Behavior: ${item.sprite.sprite_name} (Index:${item.behaviorIndex}, Time:${item.time}s, Z:${z})`;
-
-                                        // Image URL - use image_url if available for scene-based sprites
-                                        const src = item.sprite.image_url
-                                            ? `${assetBaseUrl}${item.sprite.image_url}`
-                                            : `${assetBaseUrl}/users/default/sprites/${item.sprite.sprite_name}/${item.sprite.sprite_name}.png`;
-
-                                        return (
-                                            <div
-                                                key={item.key}
-                                                className={`timeline-keyframe-card ${isSelected ? 'selected' : ''} ${isPrimarySelected ? 'selected-primary' : ''} ${isDragging ? 'dragging' : ''}`}
-                                                style={{
-                                                    left: (isDragging && draggingKeyframe.currentX !== undefined) ? draggingKeyframe.currentX : (item.time * zoom) + PADDING_LEFT - 14.5,
-                                                }}
-                                                title={itemTitle}
-                                                onMouseDown={(e) => handleItemDragStart(e, item, z)}
-                                                onContextMenu={(e) => handleContextMenu(e, item, z)}
-                                                onMouseEnter={(e) => handleItemMouseEnter(e, item, z)}
-                                                onMouseLeave={handleItemMouseLeave}
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    log.debug(`Keyframe clicked: ${item.sprite.sprite_name}, time: ${item.time}s`);
-                                                    // Mark that selection is from a timeline click - skip auto-scroll
-                                                    skipScrollRef.current = true;
-                                                    onSelectLayer && onSelectLayer(item.sprite.sprite_name);
-                                                    // Report specific keyframe selection
-                                                    onKeyframeSelect && onKeyframeSelect(
-                                                        item.sprite.sprite_name,
-                                                        item.type === 'behavior' ? item.behaviorIndex : null,
-                                                        item.time
-                                                    );
-                                                    // Advance timekeeper to keyframe offset
-                                                    onTimeChange && onTimeChange(item.time);
-                                                }}
-                                            >
+                                    <div className="text-xs text-subtle px-2 pb-1 border-b-muted">Select Sprite</div>
+                                    {hoveredItems.map((item, idx) => (
+                                        <Button
+                                            key={`${item.key}-${idx}`}
+                                            variant="ghost"
+                                            size="sm"
+                                            isBlock
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onSelectLayer && onSelectLayer(item.sprite.sprite_name);
+                                                // Report specific keyframe selection
+                                                onKeyframeSelect && onKeyframeSelect(
+                                                    item.sprite.sprite_name,
+                                                    item.type === 'behavior' ? item.behaviorIndex : null,
+                                                    item.time
+                                                );
+                                                setHoveredItems([]);
+                                            }}
+                                        >
+                                            <div className="flex-row items-center gap-sm">
                                                 <img
-                                                    src={src}
-                                                    alt={item.sprite.sprite_name}
-                                                    className="w-full h-full object-contain"
-                                                    draggable={false}
-                                                    onError={(e) => { e.target.style.display = 'none'; e.target.parentNode.style.backgroundColor = 'var(--color-text-muted)'; }}
+                                                    src={item.sprite.image_url
+                                                        ? `${assetBaseUrl}${item.sprite.image_url}`
+                                                        : `${assetBaseUrl}/users/default/sprites/${item.sprite.sprite_name}/${item.sprite.sprite_name}.png`}
+                                                    className="w-6 h-6 object-contain"
+                                                    alt=""
                                                 />
+                                                <span>{item.sprite.sprite_name}</span>
+                                                <span className="text-xs text-muted ml-auto">Z:{item.z}</span>
                                             </div>
-                                        );
-                                    })}
+                                        </Button>
+                                    ))}
                                 </div>
-                            </div>
-                        );
-                    })}
-                </div>
+                            )
+                        }
+                    </div>
 
-                {/* Playhead Line - Absolute position spanning full scroll height */}
-                <div
-                    className="timeline-playhead-line"
-                    style={{
-                        left: HEADER_WIDTH + (currentTime * zoom) + PADDING_LEFT,
-                        height: `${Math.max(sortedZDepths.length * TRACK_HEIGHT + 24, 200)}px`
-                    }}
-                >
-                    {/* Header Triangle */}
-                    <div className="timeline-playhead-triangle" />
+                    {/* Playhead Line - Absolute position spanning full scroll height */}
+                    <div
+                        className="timeline-playhead-line"
+                        style={{
+                            left: HEADER_WIDTH + (currentTime * zoom) + PADDING_LEFT,
+                            top: 0,
+                            bottom: 0,
+                            height: 'auto'
+                        }}
+                    >
+                        {/* Header Triangle */}
+                        <div className="timeline-playhead-triangle" />
+                    </div>
                 </div>
             </div >
 
@@ -754,53 +830,6 @@ export const TimelineEditor = React.memo(function TimelineEditor({
                         >
                             Focus {contextMenu.item.sprite.sprite_name}
                         </Button>
-                    </div>
-                )
-            }
-            {/* Hover Popup for Overlapping Sprites */}
-            {
-                hoveredItems.length > 0 && hoverPosition && (
-                    <div
-                        className="timeline-hover-popup"
-                        style={{
-                            left: hoverPosition.x,
-                            top: hoverPosition.y
-                        }}
-                        onMouseEnter={handlePopupMouseEnter}
-                        onMouseLeave={handlePopupMouseLeave}
-                    >
-                        <div className="text-xs text-subtle px-2 pb-1 border-b-muted">Select Sprite</div>
-                        {hoveredItems.map((item, idx) => (
-                            <Button
-                                key={`${item.key}-${idx}`}
-                                variant="ghost"
-                                size="sm"
-                                isBlock
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onSelectLayer && onSelectLayer(item.sprite.sprite_name);
-                                    // Report specific keyframe selection
-                                    onKeyframeSelect && onKeyframeSelect(
-                                        item.sprite.sprite_name,
-                                        item.type === 'behavior' ? item.behaviorIndex : null,
-                                        item.time
-                                    );
-                                    setHoveredItems([]);
-                                }}
-                            >
-                                <div className="flex-row items-center gap-sm">
-                                    <img
-                                        src={item.sprite.image_url
-                                            ? `${assetBaseUrl}${item.sprite.image_url}`
-                                            : `${assetBaseUrl}/users/default/sprites/${item.sprite.sprite_name}/${item.sprite.sprite_name}.png`}
-                                        className="w-6 h-6 object-contain"
-                                        alt=""
-                                    />
-                                    <span>{item.sprite.sprite_name}</span>
-                                    <span className="text-xs text-muted ml-auto">Z:{item.z}</span>
-                                </div>
-                            </Button>
-                        ))}
                     </div>
                 )
             }

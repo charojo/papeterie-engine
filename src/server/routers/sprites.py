@@ -522,7 +522,10 @@ def delete_sprite(
     sprite_dir = sprites_dir / name
 
     if not sprite_dir.exists():
+        logger.warning(f"Delete request for non-existent sprite {name}")
         raise HTTPException(status_code=404, detail="Sprite not found")
+
+    logger.info(f"PERMITTED DELETE: Sprite {name} | Mode: {mode} | User: {user_id}")
 
     try:
         if mode == "delete":

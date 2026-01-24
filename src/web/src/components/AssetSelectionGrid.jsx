@@ -80,9 +80,7 @@ export const AssetSelectionGrid = ({
     const handleDeleteClick = (e, item) => {
         e.stopPropagation();
         if (onDelete && canDelete(item)) {
-            if (window.confirm(`Permanently delete "${getItemName(item)}"? This cannot be undone.`)) {
-                onDelete(item);
-            }
+            onDelete(item);
         }
     };
 

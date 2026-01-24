@@ -5,7 +5,7 @@ import { TheatreStage } from '../TheatreStage';
 
 // Mock TheatreStage
 vi.mock('../TheatreStage', () => ({
-    TheatreStage: vi.fn(({ scene, selectedSprite, onSpriteSelected, isExpanded, toggleExpand, onToggleSpriteVisibility, onDeleteSprite, onAddBehavior, isSpriteVisible }) => (
+    TheatreStage: vi.fn(({ scene, selectedSprite, onSpriteSelected, isExpanded, toggleExpand, onToggleSpriteVisibility, onRemoveSprite, onAddBehavior, isSpriteVisible }) => (
         <div data-testid="theatre-stage">
             Mock TheatreStage: {scene?.name || 'No Scene'}
             Selected: {selectedSprite || 'None'}
@@ -14,7 +14,7 @@ vi.mock('../TheatreStage', () => ({
                 Zen
             </button>
             {onToggleSpriteVisibility && <button title={isSpriteVisible ? "Hide Sprite" : "Show Sprite"} onClick={onToggleSpriteVisibility}>Vis</button>}
-            {onDeleteSprite && <button title="Delete Sprite Permanently" onClick={onDeleteSprite}>Del</button>}
+            {onRemoveSprite && <button title="Remove from Scene" onClick={onRemoveSprite}>Rem</button>}
             {onAddBehavior && <button title="Add Behavior" onClick={onAddBehavior}>Add</button>}
         </div>
     ))
@@ -45,7 +45,7 @@ describe('ImageViewer', () => {
         onSaveRotation: vi.fn(),
         onSpriteSelected: vi.fn(),
         onAddSpriteRequested: vi.fn(),
-        onDeleteSprite: vi.fn(),
+        onRemoveSprite: vi.fn(),
         onAddBehavior: vi.fn(),
         onToggleSpriteVisibility: vi.fn(),
         isSpriteVisible: true,
@@ -96,7 +96,7 @@ describe('ImageViewer', () => {
             assetBaseUrl: defaultProps.assetBaseUrl,
             isSpriteVisible: defaultProps.isSpriteVisible,
             onToggleSpriteVisibility: defaultProps.onToggleSpriteVisibility,
-            onDeleteSprite: defaultProps.onDeleteSprite,
+            onRemoveSprite: defaultProps.onRemoveSprite,
             onAddBehavior: defaultProps.onAddBehavior,
             onSave: defaultProps.onSave,
             hasChanges: defaultProps.hasChanges,
@@ -127,6 +127,6 @@ describe('ImageViewer', () => {
         render(<ImageViewer {...defaultProps} />);
         expect(screen.getByTitle('Add Behavior')).toBeInTheDocument();
         expect(screen.getByTitle('Hide Sprite')).toBeInTheDocument();
-        expect(screen.getByTitle('Delete Sprite Permanently')).toBeInTheDocument();
+        expect(screen.getByTitle('Remove from Scene')).toBeInTheDocument();
     });
 });

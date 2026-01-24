@@ -150,16 +150,16 @@ describe('Theatre', () => {
             name: 'test_scene',
             layers: [
                 {
-                    sprite_name: 'background',
-                    z_depth: 1,
-                    x_offset: 0,
-                    y_offset: 0
-                },
-                {
                     sprite_name: 'boat',
                     z_depth: 5,
                     x_offset: 100,
                     y_offset: 50
+                },
+                {
+                    sprite_name: 'background',
+                    z_depth: 1,
+                    x_offset: 0,
+                    y_offset: 0
                 }
             ]
         };

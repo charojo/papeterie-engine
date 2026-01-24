@@ -46,7 +46,7 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
         setDebugOverlayMode,
         toggleLayerVisibility,
         layerVisibility,
-        handleDeleteSprite,
+        handleRemoveLayer,
         handleSpriteSelected,
         handleSpritePositionChanged,
         handleKeyframeMove,
@@ -70,6 +70,24 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
 
     const [currentTime, setCurrentTime] = useState(0);
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+    // Logging for Selection Changes
+    useEffect(() => {
+        if (selectedImage && selectedImage !== 'original') {
+            const layer = (asset.config?.layers || []).find(l => l.sprite_name === selectedImage);
+            if (layer) {
+                let z = layer.z_depth;
+                const locBehavior = (layer.behaviors || []).find(b => b.type === 'location');
+                if (z === undefined) {
+                    z = locBehavior?.z_depth || 0;
+                }
+                const x = locBehavior?.x_offset ?? 'N/A';
+                const y = locBehavior?.y_offset ?? 'N/A';
+
+                log.info(`[SceneDetailView] Selection Changed: ${selectedImage} (Layer Z: ${z}, Location: ${x}, ${y})`);
+            }
+        }
+    }, [selectedImage, asset.config?.layers]);
 
     const [selectedKeyframe, setSelectedKeyframe] = useState(null);
     const [forceScrollCounter, setForceScrollCounter] = useState(0);
@@ -144,7 +162,8 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
 
         // Calculate target timeline height (Toolbar: 32px, Ruler: 24px, Track: 34px)
         const timelineHeaderHeight = 32 + 24;
-        const targetTracks = Math.min(numLayers, 3);
+        // User requested minimum of 2 layers visible
+        const targetTracks = Math.max(2, Math.min(numLayers, 3));
         const targetTimelinePixels = timelineHeaderHeight + (targetTracks * 34) + 10; // +10 buffer
 
         const targetTheatreRatio = 1 - (targetTimelinePixels / containerHeight);
@@ -160,6 +179,25 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
             log.debug(`Maximized theatre (ratio: ${targetTheatreRatio}), saved previous: ${lastTheatreRatio.current}`);
         }
     }, [theatreRatio, setTheatreRatio, asset.config?.layers]);
+
+    // Global Key Listener for Delete (Delete Keyframe/Behavior)
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            // Ignore if input/textarea is focused
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                if (selectedKeyframe && selectedKeyframe.spriteName && selectedKeyframe.behaviorIndex !== null && selectedKeyframe.behaviorIndex !== undefined) {
+                    e.preventDefault();
+                    console.log(`[SceneDetailView] Delete key pressed, deleting keyframe`, selectedKeyframe);
+                    handleKeyframeDelete(selectedKeyframe.spriteName, selectedKeyframe.behaviorIndex);
+                }
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [selectedKeyframe, handleKeyframeDelete]);
 
     const handleBehaviorSelect = useCallback((spriteName, behaviorIndex) => {
         const layer = (asset.config?.layers || []).find(l => l.sprite_name === spriteName);
@@ -280,11 +318,16 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
                     }
                 } else if (updates.z_depth !== undefined) {
                     layer.z_depth = updates.z_depth;
-                    const initialLoc = (layer.behaviors || []).find(b => b.type === 'location' && (b.time_offset === undefined || b.time_offset === 0));
-                    if (initialLoc) {
-                        initialLoc.z_depth = updates.z_depth;
-                        initialLoc.time_offset = 0;
+                    // Update Z-depth for ALL location behaviors
+                    if (layer.behaviors) {
+                        layer.behaviors.forEach(b => {
+                            if (b.type === 'location') {
+                                b.z_depth = updates.z_depth;
+                            }
+                        });
                     }
+                } else if (updates.behaviors) {
+                    layer.behaviors = updates.behaviors;
                 } else {
                     layer.z_depth = (layer.z_depth || 0) + updates.z_depth_delta;
                 }
@@ -317,8 +360,44 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
         }
     }, [asset.config, layerVisibility, saveConfig, toggleLayerVisibility]);
 
+    // Unified Z-Depth Logic Helper
+    const calculateNewZDepth = useCallback((spriteName, direction) => {
+        const getEffectiveZ = (layer) => {
+            if (layer.z_depth !== undefined) return layer.z_depth;
+            const loc = (layer.behaviors || []).find(b => b.type === 'location');
+            return loc?.z_depth || 0;
+        };
+
+        const layers = [...(asset.config?.layers || [])].sort((a, b) => getEffectiveZ(a) - getEffectiveZ(b));
+        const currentLayer = layers.find(l => l.sprite_name === spriteName);
+        if (!currentLayer) return null;
+
+        const currentZ = getEffectiveZ(currentLayer);
+        const occupiedZs = [...new Set(layers.map(l => getEffectiveZ(l)))].sort((a, b) => a - b);
+        const zIndex = occupiedZs.indexOf(currentZ);
+
+        if (direction === 'up') {
+            if (zIndex < occupiedZs.length - 1) {
+                // Jump to next occupied layer
+                return { z: occupiedZs[zIndex + 1], action: 'skip' };
+            } else {
+                // Create new layer on top
+                return { z: currentZ + 1, action: 'create' };
+            }
+        } else if (direction === 'down') {
+            if (zIndex > 0) {
+                // Jump to prev occupied layer
+                return { z: occupiedZs[zIndex - 1], action: 'skip' };
+            } else {
+                // Create new layer below
+                return { z: currentZ - 1, action: 'create' };
+            }
+        }
+        return null;
+    }, [asset.config]);
+
     // Context-Aware Arrow Key Handlers
-    const handleTimelineArrow = useCallback((key) => {
+    const handleTimelineArrow = useCallback((key, modifiers) => {
         if (!selectedImage || selectedImage === 'original') {
             // General Timeline Navigation (Time scrubbing with Left/Right even if no sprite selected)
             if (key === 'ArrowLeft') {
@@ -329,65 +408,92 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
             return;
         }
 
-        console.log(`[TimelineArrow] Key: ${key} on Sprite: ${selectedImage}`);
+        console.log(`[TimelineArrow] Key: ${key} on Sprite: ${selectedImage}`, modifiers);
 
         // Sprite Manipulation in Timeline
         if (key === 'ArrowUp' || key === 'ArrowDown') {
-            // New Logic: Swap with Next/Prev to avoid creating gaps
-            const layers = [...(asset.config?.layers || [])].sort((a, b) => (a.z_depth || 0) - (b.z_depth || 0));
-            const currentIndex = layers.findIndex(l => l.sprite_name === selectedImage);
 
-            console.log('[TimelineArrow] Layers:', layers.map(l => `${l.sprite_name}(${l.z_depth})`).join(', '));
-            console.log('[TimelineArrow] Current:', currentIndex, selectedImage);
+            // Default to Navigation Mode if shift is NOT pressed (or modifiers missing)
+            const isNavigation = !modifiers?.shiftKey;
 
-            if (currentIndex === -1) {
-                console.warn(`[TimelineArrow] Layer ${selectedImage} not found config`);
+            if (isNavigation) {
+                // NAVIGATION MODE (No Shift) - Unchanged Logic
+                // ... (Assuming sorted by name or original order? The original code sorted by Z for movement but accessed via original index here seems potentially inconsistent, but keeping original logic structure for navigation mainly intact/focused on what was there)
+                // actually original code sorted: const layers = [...(asset.config?.layers || [])].sort((a, b) => getEffectiveZ(a) - getEffectiveZ(b));
+                // Let's re-establish that sort for navigation to match original behavior if that was the intent.
+                // The original code re-sorted inside the function.
+
+                // Helper to get effective Z (duplicated for navigation scope or just use raw layers if that's what it did?)
+                // Original code: const layers = [...(asset.config?.layers || [])].sort((a, b) => getEffectiveZ(a) - getEffectiveZ(b));
+                const getEffectiveZ = (layer) => {
+                    if (layer.z_depth !== undefined) return layer.z_depth;
+                    const loc = (layer.behaviors || []).find(b => b.type === 'location');
+                    return loc?.z_depth || 0;
+                };
+                const sortedLayers = [...(asset.config?.layers || [])].sort((a, b) => getEffectiveZ(a) - getEffectiveZ(b));
+                const sortedIndex = sortedLayers.findIndex(l => l.sprite_name === selectedImage);
+
+                console.log(`[TimelineArrow] Navigation Mode. Current Index: ${sortedIndex} / ${sortedLayers.length}`);
+
+                if (sortedIndex === -1 && sortedLayers.length > 0) {
+                    handleSpriteSelectedWithTimelineSync(sortedLayers[0].sprite_name, []);
+                    return;
+                }
+
+                if (key === 'ArrowUp') {
+                    if (sortedIndex < sortedLayers.length - 1) {
+                        handleSpriteSelectedWithTimelineSync(sortedLayers[sortedIndex + 1].sprite_name, []);
+                    }
+                } else {
+                    if (sortedIndex > 0) {
+                        handleSpriteSelectedWithTimelineSync(sortedLayers[sortedIndex - 1].sprite_name, []);
+                    }
+                }
                 return;
             }
 
-            const currentLayer = layers[currentIndex];
+            // MOVEMENT MODE (Shift Pressed) - Use shared logic
+            const direction = key === 'ArrowUp' ? 'up' : 'down';
+            const result = calculateNewZDepth(selectedImage, direction);
 
-            if (key === 'ArrowUp') {
-                // Find next occupied Z-depth
-                // We use the sorted `layers` array which represents occupied slots.
-                const occupiedZs = [...new Set(layers.map(l => l.z_depth || 1))].sort((a, b) => a - b);
-                const currentZ = currentLayer.z_depth || 1;
-                const zIndex = occupiedZs.indexOf(currentZ);
-
-                if (zIndex < occupiedZs.length - 1) {
-                    // Jump to next occupied layer (Skipping empty ones)
-                    const nextZ = occupiedZs[zIndex + 1];
-                    console.log(`[TimelineArrow] Up (Skip): ${currentZ} -> ${nextZ}`);
-                    handleLayerUpdate(selectedImage, { z_depth: nextZ });
-                } else {
-                    // At top: Create new layer
-                    const newZ = currentZ + 1;
-                    console.log(`[TimelineArrow] Up (Create): ${currentZ} -> ${newZ}`);
-                    handleLayerUpdate(selectedImage, { z_depth: newZ });
-                }
-            } else if (key === 'ArrowDown') {
-                const occupiedZs = [...new Set(layers.map(l => l.z_depth || 0))].sort((a, b) => a - b);
-                const currentZ = currentLayer.z_depth || 0;
-                const zIndex = occupiedZs.indexOf(currentZ);
-
-                if (zIndex > 0) {
-                    // Jump to prev occupied layer
-                    const prevZ = occupiedZs[zIndex - 1];
-                    console.log(`[TimelineArrow] Down (Skip): ${currentZ} -> ${prevZ}`);
-                    handleLayerUpdate(selectedImage, { z_depth: prevZ });
-                } else {
-                    // At bottom: Create new layer (Decrement)
-                    const newZ = currentZ - 1;
-                    console.log(`[TimelineArrow] Down (Create): ${currentZ} -> ${newZ}`);
-                    handleLayerUpdate(selectedImage, { z_depth: newZ });
-                }
+            if (result) {
+                console.log(`[TimelineArrow] ${direction} (${result.action}): -> Z: ${result.z}`);
+                handleLayerUpdate(selectedImage, { z_depth: result.z });
             }
-        } else if (key === 'ArrowLeft') {
-            setCurrentTime(Math.max(0, currentTime - 0.1));
-        } else if (key === 'ArrowRight') {
-            setCurrentTime(Math.min(SCENE_DURATION, currentTime + 0.1));
+
+        } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
+            const currentLayer = (asset.config?.layers || []).find(l => l.sprite_name === selectedImage);
+            if (currentLayer && currentLayer.behaviors) {
+                const delta = key === 'ArrowRight' ? 0.1 : -0.1;
+                const newBehaviors = currentLayer.behaviors.map(b => ({
+                    ...b,
+                    time_offset: Math.max(0, (b.time_offset || 0) + delta)
+                }));
+                console.log(`[TimelineArrow] Shift behaviors by ${delta}s`);
+                handleLayerUpdate(selectedImage, { behaviors: newBehaviors });
+                setCurrentTime(Math.max(0, currentTime + delta));
+            } else {
+                const delta = key === 'ArrowRight' ? 0.1 : -0.1;
+                setCurrentTime(Math.max(0, Math.min(SCENE_DURATION, currentTime + delta)));
+            }
         }
-    }, [selectedImage, asset.config, currentTime, handleLayerUpdate]);
+    }, [selectedImage, asset.config, currentTime, handleLayerUpdate, calculateNewZDepth, handleSpriteSelectedWithTimelineSync]);
+
+    const handleListArrow = useCallback((key, _modifiers) => {
+        if (!selectedImage) return;
+
+        if (key === 'ArrowUp' || key === 'ArrowDown') {
+            const direction = key === 'ArrowUp' ? 'up' : 'down';
+            const result = calculateNewZDepth(selectedImage, direction);
+            if (result) {
+                console.log(`[ListArrow] ${direction} (${result.action}): -> Z: ${result.z}`);
+                handleLayerUpdate(selectedImage, { z_depth: result.z });
+            }
+        } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
+            // Do nothing, just prevent default propagation
+            console.log(`[ListArrow] Ignoring ${key}`);
+        }
+    }, [selectedImage, calculateNewZDepth, handleLayerUpdate]);
 
     // If sprite library is open, show it as full view (like scene selection)
     if (showSpriteLibrary) {
@@ -478,9 +584,9 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
                                     toggleLayerVisibility(selectedImage);
                                     setHasUnsavedChanges(true);
                                 } : undefined}
-                                onDeleteSprite={selectedImage !== 'original' ? () => {
-                                    if (window.confirm(`Are you sure you want to permanently delete sprite "${selectedImage}"?`)) {
-                                        handleDeleteSprite(selectedImage);
+                                onRemoveSprite={selectedImage !== 'original' ? () => {
+                                    if (window.confirm(`Remove "${selectedImage}" from this scene?`)) {
+                                        handleRemoveLayer(selectedImage, () => handleClearSelection());
                                         setHasUnsavedChanges(true);
                                     }
                                 } : undefined}
@@ -494,6 +600,7 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
                                 }}
                                 inputContext={inputContext}
                                 onTimelineArrow={handleTimelineArrow}
+                                onListArrow={handleListArrow}
                             />
                         </div>
 
@@ -584,7 +691,11 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
 
                         <div className="scene-detail-tab-content-wrapper" ref={configScrollRef}>
                             {activeTab === 'sprites' && (
-                                <div className="scene-detail-sprite-list-container">
+                                <div
+                                    className="scene-detail-sprite-list-container"
+                                    onMouseEnter={() => setInputContext('list')}
+                                    onMouseLeave={() => setInputContext('vis')}
+                                >
                                     <SpriteListEditor
                                         type="scene"
                                         asset={asset}
@@ -596,7 +707,7 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
                                         onBehaviorSelect={handleBehaviorSelect}
                                         layerVisibility={layerVisibility}
                                         onToggleVisibility={toggleLayerVisibility}
-                                        onDeleteSprite={handleDeleteSprite}
+                                        onRemoveSprite={handleRemoveLayer}
                                         onBehaviorsChange={handleEventsChange}
                                         behaviorGuidance={behaviorGuidance}
                                         currentTime={currentTime}

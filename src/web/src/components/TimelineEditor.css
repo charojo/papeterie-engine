@@ -73,14 +73,18 @@
 }
 
 .timeline-hover-popup {
-    position: fixed;
+    position: absolute;
+    pointer-events: all;
     z-index: 1000;
     background-color: var(--color-bg-elevated);
     border: 1px solid var(--color-border);
     border-radius: 4px;
     box-shadow: var(--shadow-lg);
-    padding: 8px;
-    min-width: 120px;
+    padding: 8px 4px;
+    /* More padding on top/bottom, less on sides for list feel */
+    min-width: 140px;
+    max-height: 280px;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 4px;

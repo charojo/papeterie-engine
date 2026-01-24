@@ -118,18 +118,25 @@ function App() {
       spriteData.sort((a, b) => a.name.localeCompare(b.name));
       sceneData.sort((a, b) => a.name.localeCompare(b.name));
 
+      console.log(`[App:fetchData] Data fetched: ${spriteData.length} sprites, ${sceneData.length} scenes`);
+      console.log(`[App:fetchData] Sprite names:`, spriteData.map(s => s.name));
       setSprites(spriteData);
       setScenes(sceneData);
 
       // Refresh selected item from new data if it exists
       if (selectedItem) {
+        console.log(`[App:fetchData] Refreshing selected item: ${selectedItem.name}`);
         const typeList = view === 'sprite-detail' ? spriteData : sceneData;
         const freshItem = typeList.find(i => i.name === selectedItem.name);
-        if (freshItem) setSelectedItem(freshItem);
+        if (freshItem) {
+          setSelectedItem(freshItem);
+        } else {
+          console.warn(`[App:fetchData] Selected item '${selectedItem.name}' NOT FOUND in refreshed data!`);
+        }
       }
 
     } catch (e) {
-      console.error("Failed to fetch data", e);
+      console.error("[App:fetchData] Failed to fetch data", e);
       toast.error("Failed to fetch data", { description: e.message });
     }
   }, [user, storageMode, selectedItem, view, setSelectedItem, backendAvailable]);

@@ -30,7 +30,7 @@ describe('SpriteListEditor', () => {
         onSpriteSelected: vi.fn(),
         layerVisibility: { 'boat': true, 'bird': false },
         onToggleVisibility: vi.fn(),
-        onDeleteSprite: vi.fn(),
+        onRemoveSprite: vi.fn(),
         onBehaviorsChange: vi.fn(),
         onAddSprite: vi.fn(),
         selectedSprites: ['boat']
@@ -74,12 +74,12 @@ describe('SpriteListEditor', () => {
         expect(mockProps.onToggleVisibility).toHaveBeenCalledWith('bird');
     });
 
-    it('calls onDeleteSprite when delete icon is clicked', () => {
+    it('calls onRemoveSprite when delete icon is clicked', () => {
         const { getAllByTitle } = render(<SpriteListEditor {...mockProps} />);
         const deleteBtns = getAllByTitle('Remove from Scene');
         // Sorted by z-depth desc: bird (20, index 0), boat (10, index 1)
         fireEvent.click(deleteBtns[1]);
-        expect(mockProps.onDeleteSprite).toHaveBeenCalledWith('boat');
+        expect(mockProps.onRemoveSprite).toHaveBeenCalledWith('boat');
     });
 
     it('renders single sprite for sprite type', () => {

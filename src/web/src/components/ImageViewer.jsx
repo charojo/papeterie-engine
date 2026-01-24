@@ -17,7 +17,7 @@ export const ImageViewer = ({
     onSavePosition,
     onAddSpriteRequested,
     // Pass-through props for TheatreStage
-    onDeleteSprite,
+    onRemoveSprite,
     onAddBehavior,
     onToggleSpriteVisibility,
     isSpriteVisible,
@@ -29,6 +29,7 @@ export const ImageViewer = ({
     assetBaseUrl, // New prop passed down
     inputContext,
     onTimelineArrow,
+    onListArrow,
     currentTime, // Prop for timeline sync
     onTelemetry,
     debugMode,
@@ -73,12 +74,13 @@ export const ImageViewer = ({
                     // Pass-through props
                     isSpriteVisible={isSpriteVisible}
                     onToggleSpriteVisibility={onToggleSpriteVisibility}
-                    onDeleteSprite={onDeleteSprite}
+                    onRemoveSprite={onRemoveSprite}
                     onAddBehavior={onAddBehavior}
                     onSave={onSave}
                     hasChanges={hasChanges}
                     inputContext={inputContext}
                     onTimelineArrow={onTimelineArrow}
+                    onListArrow={onListArrow}
                 />
 
                 {isOptimizing && (

@@ -304,7 +304,10 @@ def delete_scene(
     scene_dir = scenes_dir / name
 
     if not scene_dir.exists():
+        logger.warning(f"Delete request for non-existent scene {name}")
         raise HTTPException(status_code=404, detail="Scene not found")
+
+    logger.info(f"PERMITTED DELETE: Scene {name} | Mode: {mode} | User: {user_id}")
 
     kept_sprites = []
     deleted_sprites = []

@@ -411,12 +411,38 @@ describe('TheatreStage', () => {
 
             // Arrow Right -> Should call onTimelineArrow instead of onSpritePositionChanged
             fireEvent.keyDown(window, { code: 'ArrowRight' });
-            expect(onTimelineArrow).toHaveBeenCalledWith('ArrowRight');
+            expect(onTimelineArrow).toHaveBeenCalledWith('ArrowRight', expect.any(Object));
             expect(onSpritePositionChanged).not.toHaveBeenCalled();
 
             // Arrow Up -> Should call onTimelineArrow
             fireEvent.keyDown(window, { code: 'ArrowUp' });
-            expect(onTimelineArrow).toHaveBeenCalledWith('ArrowUp');
+            expect(onTimelineArrow).toHaveBeenCalledWith('ArrowUp', expect.any(Object));
+        });
+
+        it('delegates arrow keys to onListArrow when context is list', async () => {
+            const onListArrow = vi.fn();
+
+            render(
+                <TheatreStage
+                    scene={mockScene}
+                    sceneName="test_scene"
+                    selectedSprite="boat"
+                    onSpritePositionChanged={onSpritePositionChanged}
+                    inputContext="list"
+                    onListArrow={onListArrow}
+                />
+            );
+
+            await new Promise(resolve => setTimeout(resolve, 0));
+
+            // Arrow Right -> Should call onListArrow
+            fireEvent.keyDown(window, { code: 'ArrowRight' });
+            expect(onListArrow).toHaveBeenCalledWith('ArrowRight', expect.any(Object));
+            expect(onSpritePositionChanged).not.toHaveBeenCalled();
+
+            // Arrow Up -> Should call onListArrow
+            fireEvent.keyDown(window, { code: 'ArrowUp' });
+            expect(onListArrow).toHaveBeenCalledWith('ArrowUp', expect.any(Object));
         });
     });
 

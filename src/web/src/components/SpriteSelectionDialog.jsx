@@ -4,6 +4,7 @@ import { AssetSelectionGrid } from './AssetSelectionGrid';
 import { NewSpriteForm } from './NewSpriteForm';
 import { Icon } from './Icon';
 import { Button } from './Button';
+import { DeleteConfirmationDialog } from './DeleteConfirmationDialog';
 import { API_BASE, ASSET_BASE } from '../config';
 
 /**
@@ -31,6 +32,7 @@ export const SpriteSelectionDialog = ({
     onOpenWorkshop
 }) => {
     const [showUpload, setShowUpload] = useState(false);
+    const [itemToDelete, setItemToDelete] = useState(null);
 
     // Get persisted filter preference for this scene, default to 'global'
     const getInitialFilter = () => {
@@ -45,6 +47,7 @@ export const SpriteSelectionDialog = ({
 
     // Persist filter choice when it changes
     const handleFilterChange = (newFilter) => {
+        console.log(`[SpriteSelectionDialog] Filter changed from ${filter} to ${newFilter}`);
         setFilter(newFilter);
         if (sceneName) {
             localStorage.setItem(`papeterie-sprite-filter-${sceneName}`, newFilter);
@@ -76,9 +79,14 @@ export const SpriteSelectionDialog = ({
 
     // Build items list based on filter
     const getFilteredItems = () => {
+        const sceneSpriteItems = sprites.filter(s => sceneSprites.includes(s.name));
+        console.log(`[SpriteSelectionDialog] Current filter: ${filter}`);
+        console.log(`[SpriteSelectionDialog] Props: sprites=${sprites.length}, sceneSprites=${sceneSprites.length}`);
+        console.log(`[SpriteSelectionDialog] sceneSprites list:`, sceneSprites);
+
         if (filter === 'scene') {
+            console.log(`[SpriteSelectionDialog] Returning ${sceneSpriteItems.length} items for 'scene' filter`);
             // Show sprites in scene + original image if available
-            const sceneSpriteItems = sprites.filter(s => sceneSprites.includes(s.name));
             // Add original image as first item if available
             if (sceneOriginalUrl) {
                 return [{ name: 'Original', isOriginal: true, image_url: sceneOriginalUrl }, ...sceneSpriteItems];
@@ -86,21 +94,27 @@ export const SpriteSelectionDialog = ({
             return sceneSpriteItems;
         }
         // Global: show all sprites from global endpoint
+        console.log(`[SpriteSelectionDialog] Returning ${globalSprites.length} items for 'global' filter`);
         return globalSprites;
     };
 
     const filteredItems = getFilteredItems();
 
     // Delete handler - only for sprites in /sprites folder (not scene-based)
-    const handleDelete = async (item) => {
+    const handleDelete = (item) => {
         // Don't allow deleting scene-based images or originals
         if (isSceneOriginal(item)) {
             toast.error('Cannot delete scene-based images from here');
             return;
         }
+        setItemToDelete(item);
+    };
+
+    const handleConfirmDelete = async (mode) => {
+        if (!itemToDelete) return;
 
         try {
-            const res = await fetch(`${API_BASE}/sprites/${encodeURIComponent(item.name)}?mode=delete`, {
+            const res = await fetch(`${API_BASE}/sprites/${encodeURIComponent(itemToDelete.name)}?mode=${mode}`, {
                 method: 'DELETE',
                 credentials: 'include'
             });
@@ -108,17 +122,20 @@ export const SpriteSelectionDialog = ({
                 const data = await res.json();
                 throw new Error(data.detail || 'Delete failed');
             }
-            toast.success(`Deleted "${item.name}" permanently`);
+            toast.success(`Deleted "${itemToDelete.name}" permanently`);
             // Refresh global list
-            setGlobalSprites(prev => prev.filter(s => s.name !== item.name));
+            setGlobalSprites(prev => prev.filter(s => s.name !== itemToDelete.name));
             if (onRefresh) onRefresh();
         } catch (e) {
             toast.error(`Failed to delete: ${e.message}`);
+        } finally {
+            setItemToDelete(null);
         }
     };
 
     // Remove from scene handler
     const handleRemove = (item) => {
+        console.log(`[SpriteSelectionDialog] Removing sprite '${item.name}' from current scene (NOT deleting asset)`);
         if (onRemoveFromScene && !item.isOriginal) {
             onRemoveFromScene(item.name);
         }
@@ -192,9 +209,9 @@ export const SpriteSelectionDialog = ({
                 </div>
                 <div className="card glass" style={{ padding: '24px', maxWidth: '600px' }}>
                     <NewSpriteForm
-                        onSuccess={(data) => {
+                        onSuccess={(name) => {
                             setShowUpload(false);
-                            onAdd(data);
+                            onAdd({ name });
                         }}
                         onCancel={() => setShowUpload(false)}
                     />
@@ -226,40 +243,49 @@ export const SpriteSelectionDialog = ({
 
     // Main grid view - with filter in header
     return (
-        <AssetSelectionGrid
-            title="Add Sprite to Scene"
-            headerMiddle={filterToggle}
-            items={filteredItems}
-            onSelect={onAdd}
-            onCreate={() => setShowUpload(true)}
-            onCancel={onClose}
-            onRemove={handleRemove}
-            canRemove={canRemove}
-            onDelete={handleDelete}
-            canDelete={canDelete}
-            isItemDisabled={isItemDisabled}
-            getDisabledTooltip={getDisabledTooltip}
-            getRemoveTooltip={getRemoveTooltip}
-            onWorkshop={handleWorkshop}
-            showWorkshopIcon={showWorkshopIcon}
-            searchPlaceholder="Search sprites..."
-            createLabel="Upload New"
-            itemIcon="sprites"
-            getItemName={(item) => item.name}
-            getItemSubtitle={(item) => {
-                if (item.isOriginal) return 'Original Image';
-                if (isSceneOriginal(item)) return '🔧 Use workshop';
-                if (sceneSprites.includes(item.name)) return '✓ In scene';
-                return null;
-            }}
-            renderThumbnail={(item) => (
-                <img
-                    src={`${ASSET_BASE}${item.image_url}`}
-                    alt=""
-                    style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-                    onError={(e) => { e.target.style.display = 'none'; }}
-                />
-            )}
-        />
+        <>
+            <DeleteConfirmationDialog
+                isOpen={!!itemToDelete}
+                onClose={() => setItemToDelete(null)}
+                onConfirm={handleConfirmDelete}
+                type="sprite"
+                assetName={itemToDelete?.name}
+            />
+            <AssetSelectionGrid
+                title="Add Sprite to Scene"
+                headerMiddle={filterToggle}
+                items={filteredItems}
+                onSelect={onAdd}
+                onCreate={() => setShowUpload(true)}
+                onCancel={onClose}
+                onRemove={handleRemove}
+                canRemove={canRemove}
+                onDelete={handleDelete}
+                canDelete={canDelete}
+                isItemDisabled={isItemDisabled}
+                getDisabledTooltip={getDisabledTooltip}
+                getRemoveTooltip={getRemoveTooltip}
+                onWorkshop={handleWorkshop}
+                showWorkshopIcon={showWorkshopIcon}
+                searchPlaceholder="Search sprites..."
+                createLabel="Upload New"
+                itemIcon="sprites"
+                getItemName={(item) => item.name}
+                getItemSubtitle={(item) => {
+                    if (item.isOriginal) return 'Original Image';
+                    if (isSceneOriginal(item)) return '🔧 Use workshop';
+                    if (sceneSprites.includes(item.name)) return '✓ In scene';
+                    return null;
+                }}
+                renderThumbnail={(item) => (
+                    <img
+                        src={`${ASSET_BASE}${item.image_url}`}
+                        alt=""
+                        style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                        onError={(e) => { e.target.style.display = 'none'; }}
+                    />
+                )}
+            />
+        </>
     );
 };

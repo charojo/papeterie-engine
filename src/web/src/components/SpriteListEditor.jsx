@@ -16,7 +16,7 @@ export const SpriteListEditor = React.memo(function SpriteListEditor({
     onBehaviorSelect,
     layerVisibility,
     onToggleVisibility,
-    onDeleteSprite,
+    onRemoveSprite,
     onBehaviorsChange,
     behaviorGuidance,
     currentTime,
@@ -261,7 +261,7 @@ export const SpriteListEditor = React.memo(function SpriteListEditor({
                                 }
                             }}
                             onToggleVisibility={() => onToggleVisibility(layer.sprite_name)}
-                            onDeleteSprite={() => onDeleteSprite(layer.sprite_name)}
+                            onRemoveSprite={() => onRemoveSprite(layer.sprite_name)}
                             onBehaviorsChange={(newBehaviors) => onBehaviorsChange(newBehaviors, layer.sprite_name)}
                             onBehaviorSelect={(idx) => onBehaviorSelect && onBehaviorSelect(layer.sprite_name, idx)}
                             behaviorGuidance={selectedSprite === layer.sprite_name ? behaviorGuidance : null}
@@ -333,7 +333,7 @@ function SpriteAccordionItem({
     isVisible,
     onSelect,
     onToggleVisibility,
-    onDeleteSprite,
+    onRemoveSprite,
     onBehaviorsChange,
     onBehaviorSelect, // (behaviorIndex) => void
     behaviorGuidance,
@@ -558,8 +558,7 @@ function SpriteAccordionItem({
                             <Button
                                 variant="icon"
                                 size="xs"
-                                className="text-warning sl-col-actions"
-                                onClick={() => onDeleteSprite()}
+                                onClick={() => onRemoveSprite()}
                                 title="Remove from Scene"
                                 icon="close"
                             />

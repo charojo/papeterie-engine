@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "description": "Behavior-only transform model - all position/scale/rotation properties in location behaviors",
   "migration_script": "scripts/migrate_to_behavior_only.py",
-  "last_migration_run": 1768699576.688822,
+  "last_migration_run": 1769204212.89183,
   "scenes_migrated": [
     "users/default/scenes/TestScene1768662645139/scene.json",
     "users/default/scenes/test_scene_1768662570510/scene.json",

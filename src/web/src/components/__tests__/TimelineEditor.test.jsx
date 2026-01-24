@@ -402,6 +402,43 @@ describe('TimelineEditor', () => {
                 // Popup should be gone.
                 expect(screen.queryByText('Select Sprite')).not.toBeInTheDocument();
             });
+
+            it('remains visible and anchored during scroll', () => {
+                const overlappingLayers = [
+                    {
+                        sprite_name: 'spriteA',
+                        z_depth: 10,
+                        behaviors: [{ type: 'location', time_offset: 5, z_depth: 10, duration: 2 }]
+                    },
+                    {
+                        sprite_name: 'spriteB',
+                        z_depth: 10,
+                        behaviors: [{ type: 'location', time_offset: 5, z_depth: 10, duration: 2 }]
+                    }
+                ];
+
+                render(<TimelineEditor {...defaultProps} layers={overlappingLayers} />);
+                const timelineContainer = screen.getByTestId('timeline-tracks');
+                vi.spyOn(timelineContainer, 'getBoundingClientRect').mockReturnValue({
+                    left: 100, top: 0, width: 800, height: 600, bottom: 600, right: 900, x: 100, y: 0, toJSON: () => { }
+                });
+
+                const cardA = screen.getByTitle(/Behavior: spriteA/);
+
+                // Start Hover
+                act(() => {
+                    fireEvent.mouseEnter(cardA);
+                });
+                expect(screen.getByText('Select Sprite')).toBeInTheDocument();
+
+                // Trigger Scroll
+                act(() => {
+                    fireEvent.scroll(timelineContainer, { target: { scrollLeft: 100, scrollTop: 50 } });
+                });
+
+                // Popup should REMAIN in the DOM (previous behavior would have cleared it)
+                expect(screen.getByText('Select Sprite')).toBeInTheDocument();
+            });
         });
     });
 

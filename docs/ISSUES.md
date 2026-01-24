@@ -57,6 +57,10 @@ Derived from `docs/design/regression_analysis_report.md` (Dated 2026-01-13).
 | **FIXED 10** | Critical (Late) | **E2E Suite**: App crash. | [FIXED] |
 | **FIXED 11** | Critical (Late) | **`Theatre.js`**: Visual rendering mismatch. | [FIXED] |
 | **FIXED 12** | Critical (Late) | **`test_renderer.py`**: Race condition. | [FIXED] |
+| **FIXED 14** | Engine Core | **`Theatre.js`**: Layers did not sort by `z_depth` on initial load. | [FIXED] |
+| **FIXED 15** | UI/UX | **`TimelineEditor.jsx`**: Hover popup positioning logic caused overflow/hiding during scroll. | [FIXED] |
+| **FIXED 16** | UI/UX | **`SceneDetailView.jsx`**: Replaced native `confirm()` with `DeleteConfirmationDialog` and clarified removal vs deletion labels. | [FIXED] |
+| **FIXED 17** | UI/UX | **`SceneDetailView.jsx`**: Unified Arrow navigation/movement logic and fixed inverted Shift-toggle behavior. | [FIXED] |
 // ... existing content ...
 
 ---

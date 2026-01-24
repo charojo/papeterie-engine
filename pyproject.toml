@@ -1,6 +1,6 @@
 [project]
 name = "papeterie-engine"
-version = "0.0.2"
+version = "0.0.4"
 description = "Toy Theatre animation engine"
 readme = "README.md"
 requires-python = ">=3.10"

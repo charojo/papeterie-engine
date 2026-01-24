@@ -178,6 +178,7 @@ export class Theatre {
 
         const loadedLayers = await Promise.all(layerPromises);
         this.layers = loadedLayers.filter(l => l !== null);
+        this.layers.sort((a, b) => a.z_depth - b.z_depth);
 
 
         // Re-build index

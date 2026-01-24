@@ -37,11 +37,14 @@ export class UpdateConfigCommand extends BaseCommand {
         this.oldConfig = JSON.parse(JSON.stringify(oldConfig));
         this.newConfig = JSON.parse(JSON.stringify(newConfig));
         this.refresh = refresh;
+        console.log(`[Command:UpdateConfig] Created for ${type}:${assetName}: ${this.description}`);
     }
 
     async _applyConfig(config) {
         const endpoint = this.type === 'sprite' ? 'sprites' : 'scenes';
         const url = `${API_BASE}/${endpoint}/${encodeURIComponent(this.assetName)}/config`;
+
+        console.log(`[Command:UpdateConfig] Applying config to ${url}:`, config);
 
         const res = await fetch(url, {
             method: 'PUT',
@@ -51,8 +54,11 @@ export class UpdateConfigCommand extends BaseCommand {
 
         if (!res.ok) {
             const errorText = await res.text();
+            console.error(`[Command:UpdateConfig] Failed to apply config:`, errorText);
             throw new Error(`Failed to apply config: ${errorText}`);
         }
+
+        console.log(`[Command:UpdateConfig] Successfully applied config to ${this.assetName}`);
 
         if (this.refresh) {
             await this.refresh();
@@ -60,6 +66,7 @@ export class UpdateConfigCommand extends BaseCommand {
     }
 
     async execute() {
+        console.log(`[Command:UpdateConfig] Executing: ${this.description}`);
         await this._applyConfig(this.newConfig);
         if (this.description) {
             toast.success(this.description);
@@ -67,6 +74,7 @@ export class UpdateConfigCommand extends BaseCommand {
     }
 
     async undo() {
+        console.log(`[Command:UpdateConfig] Undoing: ${this.description}`);
         await this._applyConfig(this.oldConfig);
         toast.info(`Undone: ${this.description}`);
     }

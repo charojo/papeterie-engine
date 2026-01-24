@@ -22,7 +22,7 @@ vi.mock('../Icon', () => ({
 }));
 
 vi.mock('../ImageViewer', () => ({
-    ImageViewer: ({ actions, onSaveRotation, onSavePosition, onSpriteSelected, onTimelineArrow, debugMode }) => (
+    ImageViewer: ({ actions, onSaveRotation, onSavePosition, onSpriteSelected, onTimelineArrow, onListArrow, debugMode }) => (
         <div data-testid="image-viewer">
             ImageViewer (Debug: {debugMode})
             <div data-testid="viewer-actions">{actions}</div>
@@ -31,10 +31,12 @@ vi.mock('../ImageViewer', () => ({
                 TheatreStage
                 <button onClick={() => onSavePosition && onSavePosition('dragon', 100, 200, 1.5)}>Move Sprite</button>
                 <button onClick={() => onSpriteSelected && onSpriteSelected('dragon')}>Select Sprite</button>
-                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowUp')}>Trigger ArrowUp</button>
-                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowDown')}>Trigger ArrowDown</button>
-                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowLeft')}>Trigger ArrowLeft</button>
-                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowRight')}>Trigger ArrowRight</button>
+                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowUp', { shiftKey: true })}>Trigger ArrowUp</button>
+                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowDown', { shiftKey: true })}>Trigger ArrowDown</button>
+                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowLeft', { shiftKey: true })}>Trigger ArrowLeft</button>
+                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowRight', { shiftKey: true })}>Trigger ArrowRight</button>
+                <button onClick={() => onListArrow && onListArrow('ArrowUp', { shiftKey: true })}>Trigger List ArrowUp</button>
+                <button onClick={() => onListArrow && onListArrow('ArrowLeft', { shiftKey: true })}>Trigger List ArrowLeft</button>
             </div>
         </div>
     )
@@ -72,12 +74,12 @@ vi.mock('../BehaviorEditor', () => ({
 }));
 
 vi.mock('../SpriteListEditor', () => ({
-    SpriteListEditor: ({ onSpriteSelected, onToggleVisibility, onDeleteSprite, onBehaviorsChange, selectedSprite }) => (
+    SpriteListEditor: ({ onSpriteSelected, onToggleVisibility, onRemoveSprite, onBehaviorsChange, selectedSprite }) => (
         <div data-testid="sprite-list-editor">
             SpriteListEditor: {selectedSprite}
             <button onClick={() => onSpriteSelected('dragon')}>Select dragon</button>
             <button onClick={() => onToggleVisibility('dragon')}>Toggle dragon Vis</button>
-            <button onClick={() => onDeleteSprite('dragon')}>Delete dragon</button>
+            <button onClick={() => onRemoveSprite('dragon')}>Delete dragon</button>
             <button onClick={() => onBehaviorsChange([{ type: 'oscillate' }])}>Update Behaviors</button>
             {/* Contextual toggles usually in parent, but this mock simulates list actions */}
         </div>
@@ -267,10 +269,7 @@ describe('SceneDetailView', () => {
         const arrowDownBtn = screen.getByText('Trigger ArrowDown');
         await act(async () => { fireEvent.click(arrowDownBtn); });
 
-        // Expect PUT with z_depth = 9 (relative to original if not optimistically updated in state passed back to props, 
-        // but useAssetController might handle optimistic updates?
-        // Actually, without refresh mock updating the prop, the prop stays same.
-        // So current z is 10. ArrowDown -> 9.
+        // Expect PUT with z_depth = 9
         await waitFor(() => {
             expect(global.fetch).toHaveBeenCalledWith(
                 expect.stringContaining('/config'),
@@ -280,6 +279,84 @@ describe('SceneDetailView', () => {
                 })
             );
         });
+    });
+
+    it('handles ArrowUp correctly when z_depth is undefined (defaults to 0 -> 1)', async () => {
+        const mockScene = {
+            name: 'scene1',
+            config: { layers: [{ sprite_name: 'ghost' }] }, // z_depth undefined
+            used_sprites: ['ghost']
+        };
+        const refreshMock = vi.fn();
+        global.fetch.mockResolvedValue({ ok: true, json: async () => ({}) });
+
+        await act(async () => {
+            render(<TestWrapper props={{ asset: mockScene, refresh: refreshMock }} />);
+        });
+
+        // 1. Verify sprite is auto-selected (first in list)
+        await waitFor(() => {
+            expect(screen.getByText('SpriteListEditor: ghost')).toBeInTheDocument();
+        });
+
+        // 2. Trigger ArrowUp via mock button
+        const arrowUpBtn = screen.getByText('Trigger ArrowUp');
+        await act(async () => { fireEvent.click(arrowUpBtn); });
+
+        // Expect PUT with z_depth = 1 (0 -> 1)
+        // BUG REPRODUCTION: Before fix, this might send 2 if default is 1
+        await waitFor(() => {
+            expect(global.fetch).toHaveBeenCalledWith(
+                expect.stringContaining('/config'),
+                expect.objectContaining({
+                    method: 'PUT',
+                    body: expect.stringMatching(/"z_depth":1/)
+                })
+            );
+        });
+    });
+
+    it('handles List ArrowUp and ignores List ArrowLeft', async () => {
+        const mockScene = {
+            name: 'scene1',
+            config: { layers: [{ sprite_name: 'dragon', z_depth: 10 }] },
+            used_sprites: ['dragon']
+        };
+        const refreshMock = vi.fn();
+        global.fetch.mockResolvedValue({ ok: true, json: async () => ({}) });
+
+        await act(async () => {
+            render(<TestWrapper props={{ asset: mockScene, refresh: refreshMock }} />);
+        });
+
+        // 1. Verify sprite is auto-selected
+        await waitFor(() => {
+            expect(screen.getByText('SpriteListEditor: dragon')).toBeInTheDocument();
+        });
+
+        // 2. Trigger List ArrowUp -> Change Z
+        const listUpBtn = screen.getByText('Trigger List ArrowUp');
+        await act(async () => { fireEvent.click(listUpBtn); });
+
+        await waitFor(() => {
+            expect(global.fetch).toHaveBeenCalledWith(
+                expect.stringContaining('/config'),
+                expect.objectContaining({
+                    method: 'PUT',
+                    body: expect.stringMatching(/"z_depth":11/)
+                })
+            );
+        });
+
+        global.fetch.mockClear();
+
+        // 3. Trigger List ArrowLeft -> Should NOT change time or config
+        const listLeftBtn = screen.getByText('Trigger List ArrowLeft');
+        await act(async () => { fireEvent.click(listLeftBtn); });
+
+        // Wait a bit to ensure no fetch happens
+        await new Promise(resolve => setTimeout(resolve, 100));
+        expect(global.fetch).not.toHaveBeenCalled();
     });
 
     it('handles keyboard shortcuts (Arrow Keys) for time scrubbing', async () => {
