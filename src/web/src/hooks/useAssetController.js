@@ -103,10 +103,10 @@ export function useAssetController(type, asset, refresh, onDelete, updateAssetLo
 
     const [activeTab, setActiveTab] = useState(() => localStorage.getItem('lastActiveTab') || 'sprites');
 
-    const handleTabChange = (tab) => {
+    const handleTabChange = useCallback((tab) => {
         setActiveTab(tab);
         localStorage.setItem('lastActiveTab', tab);
-    };
+    }, []);
 
     const { handleBehaviorsChange: handleEventsChange } = useBehaviorEditor(type, asset, selectedImage, refresh, executeCommand, updateAssetLocal);
 
@@ -182,10 +182,10 @@ export function useAssetController(type, asset, refresh, onDelete, updateAssetLo
         initializeVisibility(asset.config);
     }, [asset.config, initializeVisibility]);
 
-    const handleUpdateConfig = async () => {
+    const handleUpdateConfig = useCallback(async () => {
         toast.info("Config refinement coming soon!", { description: `Prompt: ${configPrompt}` });
         setConfigPrompt('');
-    };
+    }, [configPrompt]);
 
     const saveConfig = useCallback(async (newConfig, description = "Updated config") => {
         try {
@@ -224,7 +224,7 @@ export function useAssetController(type, asset, refresh, onDelete, updateAssetLo
         setShowDeleteDialog(true);
     }, []);
 
-    const handleConfirmDelete = async (mode) => {
+    const handleConfirmDelete = useCallback(async (mode) => {
         const endpoint = type === 'sprite' ? `sprites` : `scenes`;
         try {
             const res = await fetch(`${API_BASE}/${endpoint}/${asset.name}?mode=${mode}`, { method: 'DELETE' });
@@ -243,7 +243,7 @@ export function useAssetController(type, asset, refresh, onDelete, updateAssetLo
         } catch (e) {
             toast.error(`Deletion failed: ${e.message}`);
         }
-    };
+    }, [type, asset.name, onDelete]);
 
     const {
         handleSpritePositionChanged,
@@ -262,13 +262,13 @@ export function useAssetController(type, asset, refresh, onDelete, updateAssetLo
 
     const configData = type === 'sprite' ? asset.metadata : asset.config;
 
-    const activeLayer = (type === 'scene' && selectedImage !== 'original')
+    const activeLayer = useMemo(() => (type === 'scene' && selectedImage !== 'original')
         ? (asset.config?.layers || []).find(l => l.sprite_name === selectedImage)
-        : null;
+        : null, [type, selectedImage, asset.config]);
 
-    const currentBehaviors = type === 'sprite'
+    const currentBehaviors = useMemo(() => type === 'sprite'
         ? (asset.metadata?.behaviors || asset.metadata?.events || [])
-        : (activeLayer ? (activeLayer.behaviors || activeLayer.events || []) : []);
+        : (activeLayer ? (activeLayer.behaviors || activeLayer.events || []) : []), [type, asset.metadata, activeLayer]);
 
     // Extract behavior_guidance from the active layer (scene) or metadata (sprite)
     const behaviorGuidance = type === 'sprite'

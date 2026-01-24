@@ -126,17 +126,17 @@
 
 .asset-item-action-btn.remove {
     background: var(--color-primary);
-    color: white;
+    color: var(--color-text-on-primary);
 }
 
 .asset-item-action-btn.delete {
     background: var(--color-danger);
-    color: white;
+    color: var(--color-text-on-primary);
 }
 
 .asset-item-action-btn.workshop {
-    background: var(--color-accent, #9b59b6);
-    color: white;
+    background: var(--color-selection-accent);
+    color: var(--color-text-on-primary);
 }
 
 /* Disabled state */

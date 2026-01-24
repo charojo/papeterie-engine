@@ -31,10 +31,12 @@ vi.mock('../ImageViewer', () => ({
                 TheatreStage
                 <button onClick={() => onSavePosition && onSavePosition('dragon', 100, 200, 1.5)}>Move Sprite</button>
                 <button onClick={() => onSpriteSelected && onSpriteSelected('dragon')}>Select Sprite</button>
-                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowUp', { shiftKey: true })}>Trigger ArrowUp</button>
-                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowDown', { shiftKey: true })}>Trigger ArrowDown</button>
-                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowLeft', { shiftKey: true })}>Trigger ArrowLeft</button>
-                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowRight', { shiftKey: true })}>Trigger ArrowRight</button>
+                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowUp', { shiftKey: false })}>Trigger ArrowUp</button>
+                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowDown', { shiftKey: false })}>Trigger ArrowDown</button>
+                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowLeft', { shiftKey: false })}>Trigger ArrowLeft</button>
+                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowRight', { shiftKey: false })}>Trigger ArrowRight</button>
+                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowUp', { shiftKey: true })}>Trigger ArrowUp + Shift</button>
+                <button onClick={() => onTimelineArrow && onTimelineArrow('ArrowDown', { shiftKey: true })}>Trigger ArrowDown + Shift</button>
                 <button onClick={() => onListArrow && onListArrow('ArrowUp', { shiftKey: true })}>Trigger List ArrowUp</button>
                 <button onClick={() => onListArrow && onListArrow('ArrowLeft', { shiftKey: true })}>Trigger List ArrowLeft</button>
             </div>

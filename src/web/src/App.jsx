@@ -13,12 +13,15 @@ import { Button } from './components/Button';
 import { SettingsMenu } from './components/SettingsMenu';
 import { SceneSelectionDialog } from './components/SceneSelectionDialog';
 import { TopBar } from './components/TopBar';
+// KeymapHelpDialog import removed
 import { usePersistentState } from './hooks/usePersistentState';
 import { LoginView } from './components/LoginView';
 import { PromptsView } from './components/PromptsView';
 import { CreateView } from './components/CreateView';
 import { SpriteReviewStep } from './components/SpriteReviewStep';
+import { KeymapView } from './components/KeymapView';
 import { DesignSystemView } from './components/DesignSystemView';
+import { LicensesView } from './components/LicensesView';
 import { SelectionTile } from './components/SelectionTile';
 import { CollapsibleSection } from './components/CollapsibleSection';
 import { API_BASE, fetchWithTimeout } from './config';
@@ -31,9 +34,11 @@ function App() {
   const [scenes, setScenes] = useState([]);
   const [selectedItem, setSelectedItem] = usePersistentState('papeterie-selected-item', null);
   const [view, setView] = usePersistentState('papeterie-view', 'scene-selection');
+  const [previousView, setPreviousView] = useState(null);
   const [isExpanded, setIsExpanded] = usePersistentState('papeterie-is-expanded', false);
 
   const [user, setUser] = usePersistentState('papeterie-user', null);
+  // showShortcuts state removed
   const [pendingSceneName, setPendingSceneName] = useState(null);  // For sprite review flow
 
   // Per-theme contrast defaults
@@ -261,7 +266,18 @@ function App() {
                 window.location.reload(); // Reload to apply
               }}
               onLogout={handleLogout}
-              onOpenDesignSystem={() => setView('design-system')}
+              onOpenDesignSystem={() => {
+                setPreviousView(view);
+                setView('design-system');
+              }}
+              onOpenShortcuts={() => {
+                setPreviousView(view);
+                setView('shortcuts');
+              }}
+              onOpenLicenses={() => {
+                setPreviousView(view);
+                setView('licenses');
+              }}
               user={user}
             />
           </div>
@@ -269,6 +285,8 @@ function App() {
       />
 
       <main className="main-content">
+        {/* KeymapHelpDialog removed */}
+
         {effectiveView === 'create' && (
           <CreateView
             onCreated={async (type, name) => {
@@ -389,14 +407,42 @@ function App() {
         )}
 
         {effectiveView === 'design-system' && (
-          <DesignSystemView onBack={() => setView('scene-selection')} />
+          <DesignSystemView onBack={() => {
+            if (previousView) {
+              setView(previousView);
+              setPreviousView(null);
+            } else {
+              setView('scene-selection');
+            }
+          }} />
         )}
 
+        {effectiveView === 'licenses' && (
+          <LicensesView onBack={() => {
+            if (previousView) {
+              setView(previousView);
+              setPreviousView(null);
+            } else {
+              setView('scene-selection');
+            }
+          }} />
+        )}
+
+        {effectiveView === 'shortcuts' && (
+          <KeymapView onBack={() => {
+            if (previousView) {
+              setView(previousView);
+              setPreviousView(null);
+            } else {
+              setView('scene-selection');
+            }
+          }} />
+        )}
 
       </main>
       <Toaster theme="dark" position="bottom-right" />
     </div >
-  )
+  );
 }
 
-export default App
+export default App;

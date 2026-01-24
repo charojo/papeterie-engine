@@ -136,4 +136,18 @@ describe('DeleteConfirmationDialog', () => {
         // Warning should appear
         expect(screen.getByText(/Sprites shared with other scenes will be preserved/i)).toBeInTheDocument();
     });
+
+    it('calls onClose when Escape key is pressed', () => {
+        render(
+            <DeleteConfirmationDialog
+                isOpen={true}
+                onClose={mockOnClose}
+                onConfirm={mockOnConfirm}
+                type="scene"
+                assetName="test-scene"
+            />
+        );
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(mockOnClose).toHaveBeenCalled();
+    });
 });

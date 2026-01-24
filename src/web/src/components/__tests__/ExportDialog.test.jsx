@@ -27,4 +27,13 @@ describe('ExportDialog', () => {
         fireEvent.click(screen.getByText('Cancel'));
         expect(handleClose).toHaveBeenCalled();
     });
+
+    it('calls onClose when Escape key is pressed', () => {
+        const handleClose = vi.fn();
+        render(
+            <ExportDialog isOpen={true} onClose={handleClose} sceneName="test-scene" onExport={() => { }} />
+        );
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(handleClose).toHaveBeenCalled();
+    });
 });

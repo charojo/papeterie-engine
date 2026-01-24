@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:coverage:report": "npx nyc report --reporter=text --report-dir=../../logs > ../../logs/coverage-report.txt",
-    "test:coverage:matrix": "node scripts/generate_matrix.js"
+    "test:coverage:matrix": "node scripts/generate_matrix.js",
+    "gen-licenses": "license-checker --json --out ../../licenses/frontend-licenses.json --production --excludePrivatePackages && python3 ../../scripts/generate_python_licenses.py && node ../../scripts/merge_licenses.js"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -41,6 +42,7 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "jsdom": "^27.4.0",
+    "license-checker": "^25.0.1",
     "typescript": "^5.9.3",
     "vite": "^7.2.4",
     "vite-plugin-istanbul": "^7.2.1",

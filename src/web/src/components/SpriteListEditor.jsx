@@ -473,7 +473,7 @@ function SpriteAccordionItem({
                     {isScene && onLayerUpdate ? (
                         <input
                             key={displayZ} // Force reset when prop changes
-                            className="w-full bg-transparent text-center outline-none p-0 border-none hover:text-white focus:text-white focus:bg-surface-active rounded-sm transition-colors cursor-text"
+                            className="w-full bg-transparent text-center outline-none p-0 border-none hover:text-primary focus:text-primary focus:bg-surface-active rounded-sm transition-colors cursor-text"
                             defaultValue={displayZ}
                             type="text"
                             style={{ maxWidth: '24px' }}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 
 import { Icon } from './Icon';
 import { Button } from './Button';
@@ -9,7 +9,7 @@ export function ExportDialog({ isOpen, onClose, sceneName, onExport }) {
     const [downloadUrl, setDownloadUrl] = useState(null);
     const [error, setError] = useState(null);
 
-    if (!isOpen) return null;
+
 
     const handleExport = async () => {
         setStatus('exporting');
@@ -29,7 +29,7 @@ export function ExportDialog({ isOpen, onClose, sceneName, onExport }) {
         }
     };
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         // Reset state on close
         if (status === 'success' || status === 'error') {
             setStatus('idle');
@@ -37,7 +37,20 @@ export function ExportDialog({ isOpen, onClose, sceneName, onExport }) {
             setError(null);
         }
         onClose();
-    };
+    }, [status, onClose]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                handleClose();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [handleClose, isOpen]);
+
+    if (!isOpen) return null;
 
     return (
         <div className="modal-overlay">

@@ -118,7 +118,7 @@ export const DesignSystemView = ({ onBack }) => {
             <section className="flex flex-col gap-6 mb-20">
                 <h2 className="text-lg font-semibold border-l-4 border-primary pl-4">Theme Palette</h2>
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                    <div className="h-24 rounded-lg border border-border flex flex-col items-center justify-center bg-primary text-white">
+                    <div className="h-24 rounded-lg border border-border flex flex-col items-center justify-center bg-primary text-on-primary">
                         <span className="text-xs font-bold">Primary</span>
                     </div>
                     <div className="h-24 rounded-lg border border-border flex flex-col items-center justify-center bg-surface text-main">

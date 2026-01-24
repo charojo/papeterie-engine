@@ -34,7 +34,6 @@ export const ImageViewer = ({
     onTelemetry,
     debugMode,
     layerVisibility,
-    onToggleVisibility,
     onPlayPause,
     onTimeUpdate,
     isPlaying,
@@ -61,7 +60,6 @@ export const ImageViewer = ({
                     userId={userId}
                     currentTime={currentTime}
                     layerVisibility={layerVisibility}
-                    onToggleVisibility={onToggleVisibility}
                     selectedSprite={activeSprite}
                     onSpriteSelected={onSpriteSelected}
                     onSpritePositionChanged={onSavePosition}

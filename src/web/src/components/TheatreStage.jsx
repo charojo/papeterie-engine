@@ -3,7 +3,6 @@ import { Theatre } from '../engine/Theatre';
 import { Icon } from './Icon';
 import { Button } from './Button';
 import './TheatreStage.css';
-import { KeymapHelpDialog } from './KeymapHelpDialog';
 import { createLogger } from '../utils/logger';
 import { useCameraController } from '../hooks/useCameraController';
 import { useDraggable } from '../hooks/useDraggable';
@@ -20,7 +19,6 @@ export function TheatreStage({
     onTelemetry,
     debugMode = false,
     layerVisibility,
-    onToggleVisibility,
     onSpriteSelected,
     onSpritePositionChanged,
     onSpriteScaleChanged,
@@ -52,8 +50,6 @@ export function TheatreStage({
     const [isPaused, setIsPaused] = useState(true);
     const [isCropMode, setIsCropMode] = useState(false);
     const [cursorStyle, setCursorStyle] = useState('pointer');
-    const [showLayersPanel, setShowLayersPanel] = useState(false);
-    const [showKeymap, setShowKeymap] = useState(false);
     const [localRotation, setLocalRotation] = useState(0);
     const isPausedRef = useRef(isPaused);
     const lastSpriteRef = useRef(null);
@@ -748,51 +744,6 @@ export function TheatreStage({
                     title="Drag to move toolbar"
                 />
                 {/* Layers Panel Hanging Off Right Side */}
-                {showLayersPanel && scene && (() => {
-                    const zLevels = [...new Set((scene.layers || []).map(l => l.z_depth || 0))].sort((a, b) => b - a);
-                    return (
-                        <div className="theatre-layers-panel">
-                            {zLevels.map(z => {
-                                const layersAtZ = (scene.layers || []).filter(l => (l.z_depth || 0) === z);
-                                const allVisible = layersAtZ.every(l =>
-                                    layerVisibility ? (layerVisibility[l.sprite_name] !== false) : true
-                                );
-                                return (
-                                    <div
-                                        key={z}
-                                        className="layer-z-item"
-                                        onClick={() => {
-                                            if (onToggleVisibility) {
-                                                const targetState = !allVisible;
-                                                layersAtZ.forEach(l => {
-                                                    const isVisible = layerVisibility ? (layerVisibility[l.sprite_name] !== false) : true;
-                                                    if (isVisible !== targetState) {
-                                                        onToggleVisibility(l.sprite_name);
-                                                    }
-                                                });
-                                            }
-                                        }}
-                                        title={`Z - Level ${z}: ${layersAtZ.map(l => l.sprite_name).join(', ')} `}
-                                    >
-                                        <span
-                                            className="layer-z-label"
-                                            style={{ color: allVisible ? 'white' : 'var(--color-text-muted)' }}
-                                        >
-                                            {z}
-                                        </span>
-                                        <input
-                                            type="checkbox"
-                                            checked={allVisible}
-                                            onChange={() => { }}
-                                            className="layer-z-checkbox"
-                                            style={{ opacity: allVisible ? 1 : 0.5 }}
-                                        />
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    );
-                })()}
                 {toggleExpand && (
                     <Button
                         variant="icon"
@@ -802,14 +753,6 @@ export function TheatreStage({
                         icon={isExpanded ? "close" : "maximize"}
                     />
                 )}
-
-                <Button
-                    variant="icon"
-                    active={showLayersPanel}
-                    onClick={() => setShowLayersPanel(!showLayersPanel)}
-                    title="Toggle Layers Panel"
-                    icon="background"
-                />
 
                 <div className="theatre-toolbar-divider theatre-toolbar-divider-v"></div>
 
@@ -858,17 +801,9 @@ export function TheatreStage({
                         icon="share"
                     />
 
-                    <Button
-                        variant="icon"
-                        active={showKeymap}
-                        onClick={() => setShowKeymap(true)}
-                        title="Keyboard Shortcuts"
-                        icon="keyboard"
-                    />
+
                 </div>
             </div>
-
-            <KeymapHelpDialog isOpen={showKeymap} onClose={() => setShowKeymap(false)} />
 
             <ExportDialog
                 isOpen={showExportDialog}

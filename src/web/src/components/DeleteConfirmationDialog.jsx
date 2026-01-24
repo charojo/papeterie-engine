@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from './Button';
 import './DeleteConfirmationDialog.css';
 
@@ -54,6 +54,16 @@ export function DeleteConfirmationDialog({ isOpen, onClose, onConfirm, type, ass
     const [selectedMode, setSelectedMode] = useState(modes[0]?.id);
 
     if (!isOpen) return null;
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                onClose();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [onClose]);
 
     const handleConfirm = () => {
         onConfirm(selectedMode);

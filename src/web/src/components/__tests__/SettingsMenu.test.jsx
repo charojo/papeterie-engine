@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SettingsMenu } from '../SettingsMenu';
 
@@ -13,6 +13,7 @@ describe('SettingsMenu', () => {
         onContrastChange: vi.fn(),
         onResetAll: vi.fn(),
         onLogout: vi.fn(),
+        onOpenShortcuts: vi.fn(),
         user: { user: { username: 'testuser' }, type: 'local' }
     };
 
@@ -131,6 +132,17 @@ describe('SettingsMenu', () => {
         expect(screen.getByText('Theme')).toBeInTheDocument();
 
         fireEvent.mouseDown(screen.getByTestId('outside'));
+        expect(screen.queryByText('Theme')).not.toBeInTheDocument();
+    });
+
+    it('calls onOpenShortcuts and closes menu when Keyboard Shortcuts is clicked', () => {
+        render(<SettingsMenu {...defaultProps} />);
+        fireEvent.click(screen.getByRole('button', { name: /Settings/i }));
+
+        fireEvent.click(screen.getByText('Keyboard Shortcuts'));
+
+        expect(defaultProps.onOpenShortcuts).toHaveBeenCalled();
+        // Menu should close
         expect(screen.queryByText('Theme')).not.toBeInTheDocument();
     });
 });

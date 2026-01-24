@@ -447,59 +447,9 @@ describe('TheatreStage', () => {
     });
 
     describe('UI Controls', () => {
-        it('opens keymap help dialog when keyboard icon is clicked', async () => {
-            const { getByTitle, getByText } = render(
-                <TheatreStage scene={mockScene} sceneName="test_scene" />
-            );
 
-            await new Promise(resolve => setTimeout(resolve, 0));
 
-            // Icon should be present
-            const keyboardButton = getByTitle('Keyboard Shortcuts');
-            fireEvent.click(keyboardButton);
 
-            // Dialog should appear
-            expect(getByText('Keyboard Shortcuts')).toBeInTheDocument();
-            expect(getByText('Move Selected')).toBeInTheDocument();
-        });
-
-        it('toggles layers panel and controls visibility', async () => {
-            const onToggleVisibility = vi.fn();
-            const { getByTitle, getByText } = render(
-                <TheatreStage
-                    scene={mockScene}
-                    sceneName="test_scene"
-                    onToggleVisibility={onToggleVisibility}
-                    layerVisibility={{ 'boat': true, 'cloud': false }}
-                />
-            );
-
-            await new Promise(resolve => setTimeout(resolve, 0));
-
-            // Toggle Layers Panel
-            const layersBtn = getByTitle('Toggle Layers Panel');
-            fireEvent.click(layersBtn);
-
-            // Check if panel content appears (Z-levels)
-            // mockScene has z_depth 1, 5, 6
-            expect(getByText('1')).toBeInTheDocument();
-            expect(getByText('5')).toBeInTheDocument();
-
-            // Find checkbox for level 5 (boat)
-            // The text is the Z index. The input follows it.
-            const level5 = getByText('5').parentElement;
-            const checkbox5 = level5.querySelector('input[type="checkbox"]');
-
-            // Click it (it toggles all in that layer)
-            fireEvent.click(checkbox5.parentNode);
-            // Note: The click handler is on the parent div
-
-            // Should call onToggleVisibility for 'boat'
-            // Current state: 'boat' is visible (true in props)
-            // If we click, we toggle based on current state of ALL in that z-level.
-            // If they are all visible, we toggle to invisible.
-            expect(onToggleVisibility).toHaveBeenCalledWith('boat');
-        });
 
         it('handles camera zoom buttons', async () => {
             const { getByTitle } = render(

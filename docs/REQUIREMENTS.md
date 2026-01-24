@@ -50,6 +50,7 @@ This document captures the requirements for the Papeterie Engine, including impl
 | **REQ-039** | **Scene Templates**<br>Provide pre-configured scene templates. | Planned | - | - | Migrated from BACKLOG `IDEA-006`. |
 | **REQ-040** | **SMTP Email Verification**<br>Implement real email verification. | Planned | - | - | Migrated from BACKLOG `IDEA-007`. |
 | **REQ-041** | **Local Model Selection**<br>Allow users to choose between different rembg models. | Planned | - | - | Migrated from BACKLOG `IDEA-014`. |
+| **REQ-042** | **License Management**<br>Track and display all open-source licenses from frontend and backend dependencies with automated generation scripts. | Implemented | - | - | Supports legal compliance and attribution. |
 
 ---
 
@@ -58,7 +59,7 @@ This document captures the requirements for the Papeterie Engine, including impl
 | Rule ID | Description | Status | Design Source |
 | :--- | :--- | :--- | :--- |
 | **RULE-001** | **Selection Visibility**: Select on top without Z change. | Implemented | [`layer_and_selection_rules`](#) (Consolidated) |
-| **RULE-002** | **Timeline Nav**: Arrow keys move layer Z. | Implemented | [`layer_and_selection_rules`](#) (Consolidated) |
+| **RULE-002** | **Timeline Z-Depth**: Arrow keys move layer Z (Shift+Arrows to Navigate). | Implemented | [`layer_and_selection_rules`](#) (Consolidated) |
 | **RULE-003** | **List Editability**: Z-Depth input editable. | Implemented | [`layer_and_selection_rules`](#) (Consolidated) |
 | **RULE-004** | **Selection Scroll**: Auto-scroll to selected item. | Implemented | [`layer_and_selection_rules`](#) (Consolidated) |
 | **RULE-005** | **Hover Zoom**: Sprite thumbnails enlarge (2.5x) on hover. | Implemented | [`subsystem_design.md`](design/subsystem_design.md#6-ux-design-system) |

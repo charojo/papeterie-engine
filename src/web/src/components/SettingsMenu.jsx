@@ -12,6 +12,8 @@ export const SettingsMenu = ({
     onResetAll,
     onLogout,
     onOpenDesignSystem,
+    onOpenShortcuts,
+    onOpenLicenses,
     user
 }) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -37,6 +39,8 @@ export const SettingsMenu = ({
         };
     }, []);
 
+
+
     return (
         <div ref={menuRef} className="relative">
             <Button
@@ -48,7 +52,9 @@ export const SettingsMenu = ({
             />
 
             {isOpen && (
-                <div className="glass absolute top-full right-0 mt-2 min-w-280 bg-elevated border rounded-xl shadow-xl z-1000 overflow-hidden py-1">
+                <div className="glass absolute top-full right-0 mt-2 min-w-280 bg-elevated border rounded-xl shadow-xl z-1000 overflow-visible py-1">
+
+
                     {/* User info with signout */}
                     {user && (
                         <div className="px-6 py-4 border-b text-muted text-xs flex justify-between items-center">
@@ -142,6 +148,20 @@ export const SettingsMenu = ({
                     <Button
                         variant="ghost"
                         isBlock
+                        className="py-4 px-6 border-b border-muted text-muted text-xs font-medium"
+                        onClick={() => {
+                            if (onOpenShortcuts) onOpenShortcuts();
+                            setIsOpen(false);
+                        }}
+                        title="View keyboard shortcuts"
+                        icon="keyboard"
+                    >
+                        Keyboard Shortcuts
+                    </Button>
+
+                    <Button
+                        variant="ghost"
+                        isBlock
                         className="py-4 px-6 text-primary text-xs font-semibold"
                         onClick={() => {
                             onOpenDesignSystem();
@@ -151,6 +171,20 @@ export const SettingsMenu = ({
                         icon="app"
                     >
                         Design System
+                    </Button>
+
+                    <Button
+                        variant="ghost"
+                        isBlock
+                        className="py-4 px-6 text-muted text-xs font-semibold"
+                        onClick={() => {
+                            onOpenLicenses();
+                            setIsOpen(false);
+                        }}
+                        title="View open source licenses"
+                        icon="info"
+                    >
+                        Licenses
                     </Button>
                 </div>
             )}

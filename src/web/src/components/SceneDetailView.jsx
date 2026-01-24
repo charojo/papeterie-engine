@@ -139,6 +139,58 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [detailsMode]);
 
+    // Handle Maximize/Zen Mode by resizing instead of hiding
+    useEffect(() => {
+        const maximizeMain = () => {
+            if (mainLayoutResizable.ratio < 0.83) { // 0.85 is max
+                lastManualRatio.current = mainLayoutResizable.ratio;
+                mainLayoutResizable.setRatio(0.85);
+            }
+        };
+
+        const maximizeTheatre = () => {
+            if (theatreTimelineContainerRef.current) {
+                const containerHeight = theatreTimelineContainerRef.current.offsetHeight;
+                const numLayers = (asset.config?.layers || []).length;
+                const timelineHeaderHeight = 32 + 24;
+                const targetTracks = Math.max(2, Math.min(numLayers, 3));
+                const targetTimelinePixels = timelineHeaderHeight + (targetTracks * 34) + 10;
+                const targetTheatreRatio = 1 - (targetTimelinePixels / containerHeight);
+
+                if (theatreRatio < targetTheatreRatio - 0.02) {
+                    lastTheatreRatio.current = theatreRatio;
+                    setTheatreRatio(targetTheatreRatio);
+                }
+            }
+        };
+
+        const restoreMain = () => {
+            if (lastManualRatio.current) {
+                mainLayoutResizable.setRatio(lastManualRatio.current);
+            } else {
+                mainLayoutResizable.setRatio(0.67);
+            }
+        };
+
+        const restoreTheatre = () => {
+            if (lastTheatreRatio.current) {
+                setTheatreRatio(lastTheatreRatio.current);
+            } else {
+                setTheatreRatio(0.65);
+            }
+        };
+
+        if (isExpanded) {
+            maximizeMain();
+            // Small timeout to allow layout to settle if needed, or just run immediate
+            setTimeout(maximizeTheatre, 0);
+        } else {
+            // Only restore if previously maximized and we have history
+            restoreMain();
+            restoreTheatre();
+        }
+    }, [isExpanded, asset.config?.layers]);
+
     const handleResizeHandleDoubleClick = useCallback(() => {
         const MAX_LEFT_RATIO = 0.85; // Effectively minimized right panel (matches hook maxRatio)
 
@@ -414,10 +466,10 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
         if (key === 'ArrowUp' || key === 'ArrowDown') {
 
             // Default to Navigation Mode if shift is NOT pressed (or modifiers missing)
-            const isNavigation = !modifiers?.shiftKey;
+            const isNavigation = modifiers?.shiftKey;
 
             if (isNavigation) {
-                // NAVIGATION MODE (No Shift) - Unchanged Logic
+                // NAVIGATION MODE (Shift Pressed) - Unchanged Logic
                 // ... (Assuming sorted by name or original order? The original code sorted by Z for movement but accessed via original index here seems potentially inconsistent, but keeping original logic structure for navigation mainly intact/focused on what was there)
                 // actually original code sorted: const layers = [...(asset.config?.layers || [])].sort((a, b) => getEffectiveZ(a) - getEffectiveZ(b));
                 // Let's re-establish that sort for navigation to match original behavior if that was the intent.
@@ -452,7 +504,7 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
                 return;
             }
 
-            // MOVEMENT MODE (Shift Pressed) - Use shared logic
+            // MOVEMENT MODE (No Shift) - Use shared logic
             const direction = key === 'ArrowUp' ? 'up' : 'down';
             const result = calculateNewZDepth(selectedImage, direction);
 
@@ -547,6 +599,7 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
             <AssetDetailLayout
                 resizableState={mainLayoutResizable}
                 onResizeHandleDoubleClick={handleResizeHandleDoubleClick}
+                isExpanded={false}
                 visualContent={
                     <div ref={theatreTimelineContainerRef} className="scene-detail-visual-wrapper">
 
@@ -567,7 +620,6 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
                                 isPlaying={isPlaying}
                                 onPlayPause={() => setIsPlaying(!isPlaying)}
                                 layerVisibility={layerVisibility}
-                                onToggleVisibility={toggleLayerVisibility}
                                 assetBaseUrl={ASSET_BASE + '/assets'}
                                 isOptimizing={isOptimizing}
                                 isExpanded={isExpanded}
@@ -642,33 +694,31 @@ export function SceneDetailView({ asset, user, refresh, onDelete, isExpanded, to
                 }
                 configContent={
                     <div className="scene-detail-config-wrapper">
-                        {!isExpanded && (
-                            <div className="scene-detail-visualize-section">
-                                <div className="ai-prompt-container">
-                                    <div className="relative flex gap-2 items-center">
-                                        <input
-                                            type="text"
-                                            className={`input input-ghost flex-1 h-9 ${isOptimizing ? 'pr-10' : ''}`}
-                                            placeholder="e.g., 'Make the trees sway gently...' (Enter to apply)"
-                                            value={visualPrompt}
-                                            onChange={e => setVisualPrompt(e.target.value)}
-                                            onKeyDown={e => {
-                                                if (e.key === 'Enter' && !isOptimizing && visualPrompt.trim()) {
-                                                    handleOptimize();
-                                                }
-                                            }}
-                                            title="Visualize changes with AI. Press Enter to apply."
-                                            disabled={isOptimizing}
-                                        />
-                                        {isOptimizing && (
-                                            <div className="absolute right-3 top-1/2 -translate-y-1/2 text-primary">
-                                                <Icon name="optimize" className="animate-spin" size={18} />
-                                            </div>
-                                        )}
-                                    </div>
+                        <div className="scene-detail-visualize-section">
+                            <div className="ai-prompt-container">
+                                <div className="relative flex gap-2 items-center">
+                                    <input
+                                        type="text"
+                                        className={`input input-ghost flex-1 h-9 ${isOptimizing ? 'pr-10' : ''}`}
+                                        placeholder="e.g., 'Make the trees sway gently...' (Enter to apply)"
+                                        value={visualPrompt}
+                                        onChange={e => setVisualPrompt(e.target.value)}
+                                        onKeyDown={e => {
+                                            if (e.key === 'Enter' && !isOptimizing && visualPrompt.trim()) {
+                                                handleOptimize();
+                                            }
+                                        }}
+                                        title="Visualize changes with AI. Press Enter to apply."
+                                        disabled={isOptimizing}
+                                    />
+                                    {isOptimizing && (
+                                        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-primary">
+                                            <Icon name="optimize" className="animate-spin" size={18} />
+                                        </div>
+                                    )}
                                 </div>
                             </div>
-                        )}
+                        </div>
 
                         <div className="tab-container tab-container-flush">
                             <Button

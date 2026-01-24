@@ -61,7 +61,10 @@ Derived from `docs/design/regression_analysis_report.md` (Dated 2026-01-13).
 | **FIXED 15** | UI/UX | **`TimelineEditor.jsx`**: Hover popup positioning logic caused overflow/hiding during scroll. | [FIXED] |
 | **FIXED 16** | UI/UX | **`SceneDetailView.jsx`**: Replaced native `confirm()` with `DeleteConfirmationDialog` and clarified removal vs deletion labels. | [FIXED] |
 | **FIXED 17** | UI/UX | **`SceneDetailView.jsx`**: Unified Arrow navigation/movement logic and fixed inverted Shift-toggle behavior. | [FIXED] |
-// ... existing content ...
+| **FIXED 18** | UI/UX | **`SceneDetailView.jsx`**: Reverted Timeline Arrow Logic: Arrows now Move Layer (default) vs Navigate (Shift). | [FIXED] |
+| **FIXED 19** | UI/UX | **Settings Menu Refactoring**: Replaced modal dialogs with view-based navigation for Keyboard Shortcuts, Licenses, and Design System. | [FIXED] |
+| **FIXED 20** | UI/UX | **Sprite List Header**: Fixed sticky header scrolling behavior in sprite list editor. | [FIXED] |
+| **FIXED 21** | Code Quality | **License Attribution**: Implemented comprehensive license tracking system with automated scripts for frontend and backend dependencies. | [FIXED] |
 
 ---
 
