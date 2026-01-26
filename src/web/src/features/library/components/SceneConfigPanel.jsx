@@ -66,14 +66,32 @@ export function SceneConfigPanel({
                 </div>
             </div>
 
-            <div className="tab-container tab-container-flush flex-none">
-                <Button variant="ghost" isTab active={activeTab === 'sprites'} onClick={() => handleTabChange('sprites')}>
+            <div className="tab-container tab-container-flush flex-none border-b border-border bg-surface-alt/50">
+                <Button
+                    variant="ghost"
+                    isTab
+                    active={activeTab === 'sprites'}
+                    onClick={() => handleTabChange('sprites')}
+                    className={activeTab === 'sprites' ? "border-b-2 border-primary rounded-none text-primary" : "rounded-none"}
+                >
                     Sprites
                 </Button>
-                <Button variant="ghost" isTab active={activeTab === 'properties'} onClick={() => handleTabChange('properties')}>
+                <Button
+                    variant="ghost"
+                    isTab
+                    active={activeTab === 'properties'}
+                    onClick={() => handleTabChange('properties')}
+                    className={activeTab === 'properties' ? "border-b-2 border-primary rounded-none text-primary" : "rounded-none"}
+                >
                     Properties
                 </Button>
-                <Button variant="ghost" isTab active={activeTab === 'json'} onClick={() => handleTabChange('json')}>
+                <Button
+                    variant="ghost"
+                    isTab
+                    active={activeTab === 'json'}
+                    onClick={() => handleTabChange('json')}
+                    className={activeTab === 'json' ? "border-b-2 border-primary rounded-none text-primary" : "rounded-none"}
+                >
                     Config
                 </Button>
             </div>
@@ -131,7 +149,7 @@ export function SceneConfigPanel({
                 )}
 
                 {activeTab === 'json' && (
-                    <div className="flex-1 overflow-hidden flex flex-col">
+                    <div className="flex-1 min-h-0 flex flex-col">
                         <div className="p-4 flex-1 overflow-y-auto" ref={configScrollRef}>
                             <SmartConfigViewer
                                 configData={configData}

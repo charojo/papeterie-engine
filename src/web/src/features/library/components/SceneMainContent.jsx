@@ -63,6 +63,7 @@ export function SceneMainContent({
                     inputContext={inputContext}
                     onTimelineArrow={handleTimelineArrow}
                     onListArrow={handleListArrow}
+                    onPlayPause={setIsPlaying}
                     userId={userId}
                 />
             </div>
@@ -95,6 +96,7 @@ export function SceneMainContent({
                     onPlayPause={() => setIsPlaying(!isPlaying)}
                     isPlaying={isPlaying}
                     onAddSpriteRequested={() => setShowSpriteLibrary(true)}
+                    inputContext={inputContext}
                 />
             </div>
         </div>

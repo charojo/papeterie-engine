@@ -2,10 +2,17 @@ import React, { useState, useMemo } from 'react';
 import { Button } from '../../../ui/layout/Button';
 import { Icon } from '../../../ui/typography/Icon';
 import { StandardViewLayout } from '../../../components/StandardViewLayout';
+import { useZoomableGrid } from '../../../hooks/useZoomableGrid';
+import { ZoomControls } from '../../../components/ZoomControls';
 import licenses from '../licenses.json';
 
 export const LicensesView = ({ onBack }) => {
     const [searchQuery, setSearchQuery] = useState('');
+    const scrollContainerRef = React.useRef(null);
+    const { zoom, setZoom, gridStyle, minZoom, maxZoom } = useZoomableGrid({
+        initialZoom: 300,
+        containerRef: scrollContainerRef
+    });
 
     // Process data once
     const allLicenses = useMemo(() => {
@@ -32,16 +39,24 @@ export const LicensesView = ({ onBack }) => {
         );
     }, [allLicenses, searchQuery]);
 
-    const searchAction = (
-        <div className="relative w-full md:w-64">
-            <input
-                type="text"
-                placeholder="Search..."
-                className="input h-9 w-full text-sm"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                autoFocus
+    const headerActions = (
+        <div className="flex items-center gap-4">
+            <ZoomControls
+                zoom={zoom}
+                onChange={setZoom}
+                min={minZoom}
+                max={maxZoom}
             />
+            <div className="relative w-64">
+                <input
+                    type="text"
+                    placeholder="Search..."
+                    className="input h-9 w-full text-sm"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    autoFocus
+                />
+            </div>
         </div>
     );
 
@@ -51,16 +66,17 @@ export const LicensesView = ({ onBack }) => {
             description="Papeterie Engine uses these awesome open source projects."
             icon="info"
             onClose={onBack}
-            actions={searchAction}
+            actions={headerActions}
+            contentRef={scrollContainerRef}
         >
-            <div className="space-y-4 max-w-4xl mx-auto">
+            <div className="space-y-4">
                 {filteredLicenses.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-12 text-muted opacity-60">
                         <Icon name="search" size={32} className="mb-3" />
                         <p className="text-sm">No libraries found.</p>
                     </div>
                 ) : (
-                    <div className="flex flex-col gap-2">
+                    <div className="grid gap-4" style={gridStyle}>
                         {filteredLicenses.map((pkg) => (
                             <LicenseItem key={pkg.id} pkg={pkg} />
                         ))}

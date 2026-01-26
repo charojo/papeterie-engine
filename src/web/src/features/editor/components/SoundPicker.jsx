@@ -61,10 +61,12 @@ export function SoundPicker({ sounds, onSelect, onClose, onUpload }) {
     return (
         <AssetSelectionGrid
             title="Select Sound"
+            enableZoom={true}
             items={sounds}
             onSelect={(sound) => { handleStop(); onSelect(sound); }}
             onCreate={onUpload}
             onCancel={() => { handleStop(); onClose(); }}
+            cancelLabel="Close"
             createLabel="Upload Sound"
             itemIcon="sound"
             searchPlaceholder="Search sounds..."

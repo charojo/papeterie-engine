@@ -56,6 +56,7 @@ This document captures the requirements for the Papeterie Engine, including impl
 | **REQ-045** | **Semantic Standard**<br>Replace all div onClick with <button type="button"> and ensure all inputs have aria-label. | Planned | - | - | Accessibility requirement. |
 | **REQ-046** | **UI Design Guide Alignment**<br>Maintain and adhere to a single source of truth for UI (Tailwind tokens + Components). | In Progress | - | [`ui-design-guide.md`](ui-design-guide.md) | Standardizes look/feel. |
 | **REQ-047** | **Layout Safety**<br>Critical UI elements must remain fully visible and separated by safe margins (8px+) to prevent misclicks, verified by E2E tests. | In Progress | `layout_validation.spec.js` | [`ui-design-guide.md`](ui-design-guide.md) | Addresses user-reported layout issues. |
+| **REQ-048** | **Zoomable Grid Views**<br>All grid-based views (Scene/Sprite/License/Keymap) must support user-controlled zoom for accessibility and density control. | In Progress | - | - | Aligning design system complexity. |
 ---
 
 ## 2. Layer Management and Selection Rules

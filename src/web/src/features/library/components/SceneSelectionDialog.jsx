@@ -11,43 +11,54 @@ export const SceneSelectionDialog = ({ scenes, onSelect, onCreate, onCancel }) =
             onSelect={onSelect}
             onCreate={onCreate}
             onCancel={onCancel}
-            cancelLabel="Cancel"
+            cancelLabel="Close"
             searchPlaceholder="Search scenes..."
             createLabel="Create Scene"
             itemIcon="scene"
+            enableZoom={true}
             getItemName={(scene) => scene.name}
-            getItemSubtitle={(scene) => `${scene.config?.layers?.length || 0} Layers`}
             renderThumbnail={(scene) => {
+                const layerCount = scene.config?.layers?.length || 0;
+
+                let content = null;
                 const backgroundUrl = scene.config?.background_image;
+                const firstSprite = scene.used_sprites?.[0];
+
                 if (backgroundUrl) {
-                    return (
+                    content = (
                         <img
                             src={`${ASSET_BASE}${backgroundUrl}`}
                             alt=""
-                            className="w-full h-full object-cover rounded-md"
+                            className="w-full h-full object-cover"
                             onError={(e) => { e.target.style.display = 'none'; }}
                         />
                     );
-                }
-                const firstSprite = scene.used_sprites?.[0];
-                if (firstSprite) {
-                    return (
-                        <div className="relative w-full h-full flex items-center justify-center bg-bg-base rounded-md ring-1 ring-border/20">
+                } else if (firstSprite) {
+                    content = (
+                        <div className="relative w-full h-full flex items-center justify-center bg-bg-surface-glass">
                             <img
                                 src={`${ASSET_BASE}/assets/users/${scene.creator || 'default'}/sprites/${firstSprite}/${firstSprite}.png`}
                                 alt=""
-                                className="max-w-[80%] max-h-[80%] object-contain"
+                                className="w-full h-full object-contain"
                                 onError={(e) => { e.target.style.display = 'none'; }}
                             />
-                            <div className="absolute bottom-2 right-2 opacity-30">
-                                <Icon name="scene" size={14} />
-                            </div>
+                        </div>
+                    );
+                } else {
+                    content = (
+                        <div className="flex items-center justify-center w-full h-full text-subtle/20 bg-bg-surface-glass">
+                            <Icon name="scene" size={48} />
                         </div>
                     );
                 }
+
                 return (
-                    <div className="flex items-center justify-center w-full h-full text-subtle/20">
-                        <Icon name="scene" size={48} />
+                    <div className="relative w-full h-full overflow-hidden flex items-center justify-center">
+                        {content}
+                        <div className="absolute top-1 left-1 px-1 py-0.5 rounded bg-bg-surface-glass backdrop-blur-sm text-text-main text-[10px] font-medium flex items-center gap-1 shadow-sm z-10">
+                            <Icon name="layers" size={8} className="text-text-muted" />
+                            {layerCount}
+                        </div>
                     </div>
                 );
             }}

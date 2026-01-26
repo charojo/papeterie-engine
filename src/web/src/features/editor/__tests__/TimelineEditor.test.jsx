@@ -65,9 +65,9 @@ describe('TimelineEditor', () => {
             render(<TimelineEditor {...defaultProps} layers={layers} />);
 
             // Should see unique lanes for all 3 Z-depths (10, 20, 5)
-            expect(screen.getByText('20')).toBeInTheDocument();
-            expect(screen.getByText('10')).toBeInTheDocument();
-            expect(screen.getByText('5')).toBeInTheDocument();
+            expect(screen.getByText('20', { selector: '.z-depth-label' })).toBeInTheDocument();
+            expect(screen.getByText('10', { selector: '.z-depth-label' })).toBeInTheDocument();
+            expect(screen.getByText('5', { selector: '.z-depth-label' })).toBeInTheDocument();
         });
 
         it('respects static location behavior z_depth', () => {
@@ -80,7 +80,7 @@ describe('TimelineEditor', () => {
                 }
             ];
             render(<TimelineEditor {...defaultProps} layers={layers} />);
-            expect(screen.getByText('25')).toBeInTheDocument();
+            expect(screen.getByText('25', { selector: '.z-depth-label' })).toBeInTheDocument();
         });
 
         it.skip('renders thumbnail markers instead of dots', () => {
@@ -91,7 +91,7 @@ describe('TimelineEditor', () => {
 
             const thumb = screen.getByAltText('boat');
             expect(thumb).toBeInTheDocument();
-            expect(screen.getByText('10')).toBeInTheDocument();
+            expect(screen.getByText('10', { selector: '.z-depth-label' })).toBeInTheDocument();
         });
 
         it('renders time offset triangles in ruler for behavior keyframes', () => {
@@ -451,6 +451,27 @@ describe('TimelineEditor', () => {
             expect(slider.value).toBe("22");
         });
 
+        it('zooms in/out with +/- keys when context is timeline', () => {
+            render(<TimelineEditor {...defaultProps} inputContext="timeline" />);
+            const slider = screen.getByTitle(/Zoom:/);
+            const initialZoom = parseInt(slider.value);
+
+            fireEvent.keyDown(window, { key: '+' });
+            expect(parseInt(slider.value)).toBe(initialZoom + 2);
+
+            fireEvent.keyDown(window, { key: '-' });
+            expect(parseInt(slider.value)).toBe(initialZoom);
+        });
+
+        it('does NOT zoom with +/- keys when context is NOT timeline', () => {
+            render(<TimelineEditor {...defaultProps} inputContext="vis" />);
+            const slider = screen.getByTitle(/Zoom:/);
+            const initialZoom = parseInt(slider.value);
+
+            fireEvent.keyDown(window, { key: '+' });
+            expect(parseInt(slider.value)).toBe(initialZoom);
+        });
+
         it('auto-scrolls vertically when dragging keyframe near top/bottom', () => {
             const onKeyframeMove = vi.fn();
             const layers = [{
@@ -523,7 +544,7 @@ describe('TimelineEditor', () => {
             // But we can mock `getBoundingClientRect` on the lane element in the DOM.
 
             // Find lane element by text (Z index)
-            const laneHeader = screen.getByText('10');
+            const laneHeader = screen.getByText('10', { selector: '.z-depth-label' });
             const laneHeight = 34;
             const laneTop = 500; // Way below visible area (200)
             const laneRow = laneHeader.closest('.timeline-lane');
@@ -573,7 +594,7 @@ describe('TimelineEditor', () => {
             Object.defineProperty(container, 'scrollLeft', { value: 0, writable: true });
             Object.defineProperty(container, 'scrollTop', { value: 0, writable: true });
 
-            const laneHeader = screen.getByText('10');
+            const laneHeader = screen.getByText('10', { selector: '.z-depth-label' });
             const laneRow = laneHeader.closest('.timeline-lane');
             vi.spyOn(laneRow, 'getBoundingClientRect').mockReturnValue({
                 top: 50, bottom: 84, height: 34, left: 0, right: 500, width: 500

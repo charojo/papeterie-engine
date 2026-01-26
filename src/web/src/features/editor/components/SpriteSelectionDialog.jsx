@@ -47,7 +47,7 @@ export const SpriteSelectionDialog = ({
 
     // Persist filter choice when it changes
     const handleFilterChange = (newFilter) => {
-        console.log(`[SpriteSelectionDialog] Filter changed from ${filter} to ${newFilter}`);
+
         setFilter(newFilter);
         if (sceneName) {
             localStorage.setItem(`papeterie-sprite-filter-${sceneName}`, newFilter);
@@ -80,12 +80,12 @@ export const SpriteSelectionDialog = ({
     // Build items list based on filter
     const getFilteredItems = () => {
         const sceneSpriteItems = sprites.filter(s => sceneSprites.includes(s.name));
-        console.log(`[SpriteSelectionDialog] Current filter: ${filter}`);
-        console.log(`[SpriteSelectionDialog] Props: sprites=${sprites.length}, sceneSprites=${sceneSprites.length}`);
-        console.log(`[SpriteSelectionDialog] sceneSprites list:`, sceneSprites);
+
+
+
 
         if (filter === 'scene') {
-            console.log(`[SpriteSelectionDialog] Returning ${sceneSpriteItems.length} items for 'scene' filter`);
+
             // Show sprites in scene + original image if available
             // Add original image as first item if available
             if (sceneOriginalUrl) {
@@ -94,7 +94,7 @@ export const SpriteSelectionDialog = ({
             return sceneSpriteItems;
         }
         // Global: show all sprites from global endpoint
-        console.log(`[SpriteSelectionDialog] Returning ${globalSprites.length} items for 'global' filter`);
+
         return globalSprites;
     };
 
@@ -135,7 +135,7 @@ export const SpriteSelectionDialog = ({
 
     // Remove from scene handler
     const handleRemove = (item) => {
-        console.log(`[SpriteSelectionDialog] Removing sprite '${item.name}' from current scene (NOT deleting asset)`);
+
         if (onRemoveFromScene && !item.isOriginal) {
             onRemoveFromScene(item.name);
         }
@@ -193,12 +193,27 @@ export const SpriteSelectionDialog = ({
         return isSceneOriginal(item) && onOpenWorkshop != null;
     };
 
+    // Unified Escape listener for the entire dialog/overlay
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                if (showUpload) {
+                    setShowUpload(false);
+                } else if (onClose) {
+                    onClose();
+                }
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [showUpload, onClose]);
+
     // Upload form view
     if (showUpload) {
         return (
-            <div style={{ padding: '24px', flex: 1, overflowY: 'auto' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                    <h2>Upload New Sprite</h2>
+            <div className="flex flex-col flex-1 h-full overflow-hidden bg-bg-base">
+                <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-bg-surface-glass backdrop-blur-md">
+                    <h2 className="text-xl font-bold tracking-tight">Upload New Sprite</h2>
                     <Button
                         variant="secondary"
                         onClick={() => setShowUpload(false)}
@@ -207,14 +222,16 @@ export const SpriteSelectionDialog = ({
                         Back
                     </Button>
                 </div>
-                <div className="card glass" style={{ padding: '24px', maxWidth: '600px' }}>
-                    <NewSpriteForm
-                        onSuccess={(name) => {
-                            setShowUpload(false);
-                            onAdd({ name });
-                        }}
-                        onCancel={() => setShowUpload(false)}
-                    />
+                <div className="flex-1 overflow-y-auto p-6 flex justify-center items-start">
+                    <div className="card glass w-full max-w-xl p-8 shadow-xl border border-border/50 bg-bg-surface-glass backdrop-blur-sm">
+                        <NewSpriteForm
+                            onSuccess={(name) => {
+                                setShowUpload(false);
+                                onAdd({ name });
+                            }}
+                            onCancel={() => setShowUpload(false)}
+                        />
+                    </div>
                 </div>
             </div>
         );
@@ -253,6 +270,7 @@ export const SpriteSelectionDialog = ({
             />
             <AssetSelectionGrid
                 title="Add Sprite to Scene"
+                enableZoom={true}
                 headerMiddle={filterToggle}
                 items={filteredItems}
                 onSelect={onAdd}
@@ -275,7 +293,7 @@ export const SpriteSelectionDialog = ({
                 getItemSubtitle={(item) => {
                     if (item.isOriginal) return 'Original Image';
                     if (isSceneOriginal(item)) return '🔧 Use workshop';
-                    if (sceneSprites.includes(item.name)) return '✓ In scene';
+                    // User requested to remove "In Scene" label as redundancy with hover action
                     return null;
                 }}
                 renderThumbnail={(item) => (

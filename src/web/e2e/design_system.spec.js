@@ -25,7 +25,7 @@ test.describe('Design System Integration', () => {
         await expect(page.locator('h1')).toContainText('Papeterie Design System');
 
         // 7. Verify Button categories
-        await expect(page.locator('h2')).toContainText(['Buttons', 'Iconography', 'Form System', 'Theme Palette']);
+        await expect(page.locator('h2')).toContainText(['Buttons', 'Iconography', 'Theme Palette', 'Typography Scaling', 'Form System']);
 
         // 8. Capture Screenshot
         await page.screenshot({ path: 'test-results/design-system-verification.png', fullPage: true });

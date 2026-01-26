@@ -44,27 +44,70 @@
 }
 
 /* Markers */
+/* Markers */
 .timeline-marker {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    border-left: 1px solid var(--color-border-subtle);
     pointer-events: none;
     display: flex;
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    /* Align ticks to bottom */
+    width: 0;
+    /* Center by 0 width and overflow */
+    transform: translateX(-0.5px);
+    /* Fine-tune centering of the 1px line */
+}
+
+.timeline-marker.major-tick {
+    top: 0;
+    bottom: 0;
+    z-index: 125;
+}
+
+.timeline-marker.minor-tick {
+    top: auto;
+    bottom: 0;
+    height: 100%;
+    /* Relative to container but flex alignment handles it */
+    z-index: 120;
+}
+
+.tick-line {
+    background-color: var(--color-border);
+    flex-shrink: 0;
+}
+
+.tick-line.major {
+    width: 1px;
+    height: 12px;
+    /* Longer tick for numbers */
+    margin-bottom: 0;
+}
+
+.tick-line.minor {
+    width: 1px;
+    height: 6px;
+    /* Smaller tick between numbers */
+    opacity: 0.6;
 }
 
 .timeline-marker-label {
-    font-size: 10px;
+    position: absolute;
+    bottom: 14px;
+    /* Above the 12px tick + gap */
+    font-size: 0.625rem;
     color: var(--color-text-muted);
-    margin-left: 4px;
-    margin-top: 2px;
+    font-weight: 500;
+    white-space: nowrap;
+    transform: translateX(0%);
 }
 
 .timeline-behavior-marker {
     position: absolute;
-    top: 50%;
-    transform: translate(-50%, -50%);
+    top: 100%;
+    transform: translate(-50%, -100%);
+    opacity: 0.6;
     pointer-events: auto;
     cursor: help;
     display: flex;
@@ -73,11 +116,10 @@
 }
 
 .marker-triangle {
-    width: 0;
-    height: 0;
-    border-left: 5px solid transparent;
-    border-right: 5px solid transparent;
-    border-top: 8px solid var(--color-text-main);
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 6px solid var(--color-text-main);
+    border-top: none;
     /* Downward arrow, white-ish */
     z-index: 150;
 }
@@ -126,9 +168,9 @@
 
 .timeline-lane {
     display: flex;
-    height: 32px;
-    border-bottom: 1px solid var(--color-border-subtle);
-    background-color: var(--color-surface);
+    height: 34px;
+    border-bottom: 1px solid var(--color-border);
+    background-color: var(--color-bg-base);
 }
 
 .timeline-lane-header {
@@ -138,7 +180,7 @@
     justify-content: center;
     background-color: var(--color-bg-elevated);
     border-right: 1px solid var(--color-border);
-    font-size: 11px;
+    font-size: 0.6875rem;
     color: var(--color-text-muted);
     user-select: none;
     position: sticky;
@@ -205,4 +247,40 @@
 .item-icon {
     pointer-events: none;
     display: flex;
+}
+
+/* Overlap Popup */
+.timeline-overlap-popup {
+    pointer-events: none;
+}
+
+.timeline-overlap-popup button {
+    outline: none;
+    transition: all 0.15s ease;
+}
+
+.timeline-overlap-popup button:hover {
+    transform: translateX(2px);
+}
+
+.timeline-overlap-popup button:active {
+    transform: scale(0.98);
+}
+
+/* Custom Scrollbar for the popup */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--color-border);
+    border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--color-text-muted);
 }

@@ -107,8 +107,11 @@ test.describe('UI Dialogs & Components', () => {
         // It usually has a "Cancel" button if invoked from a scene.
 
         const cancelBtn = page.getByRole('button', { name: 'Cancel' });
+        const closeBtn = page.getByRole('button', { name: 'Close' });
         if (await cancelBtn.isVisible()) {
             await cancelBtn.click();
+        } else if (await closeBtn.isVisible()) {
+            await closeBtn.click();
         } else {
             // If no cancel button, maybe click the "Back" arrow if it became a full view?
             // Or re-select the current scene to go back.

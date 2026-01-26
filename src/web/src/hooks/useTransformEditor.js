@@ -38,14 +38,8 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
         const isBaseLocationBehavior = (b) =>
             b.type === 'location' && (b.time_offset === undefined || b.time_offset === 0);
 
-        // Get current layer state for logging
-        const currentLayer = (asset.config.layers || []).find(l => l.sprite_name === spriteName);
-        const existingBehaviorIndex = currentLayer?.behaviors?.findIndex(
-            b => isBasePosition ? isBaseLocationBehavior(b) : (b.type === 'location' && Math.abs((b.time_offset || 0) - time) < 0.5)
-        ) ?? -1;
-        const isUpdate = existingBehaviorIndex >= 0;
 
-        console.log(`[POSITION SAVE] Sprite: ${spriteName} | Position: (${x.toFixed(1)}, ${y.toFixed(1)}) | Time: ${time.toFixed(2)}s | Action: ${isUpdate ? 'UPDATE' : 'CREATE'} ${isBasePosition ? 'base' : 'keyframe'} location behavior`);
+
 
         // Optimistic Update
         if (updateAssetLocal) {

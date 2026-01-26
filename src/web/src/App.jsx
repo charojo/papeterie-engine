@@ -284,7 +284,7 @@ function App() {
             scenes={scenes}
             onSelect={handleSelectScene}
             onCreate={() => setView('create')}
-            onCancel={() => { if (selectedItem) setView('scene-detail'); }}
+            onCancel={selectedItem ? () => setView('scene-detail') : undefined}
           />
         )}
 

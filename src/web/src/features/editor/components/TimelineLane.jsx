@@ -16,8 +16,27 @@ export function TimelineLane({
     HEADER_WIDTH,
     skipScrollRef,
     handleContextMenu,
-    containerRef
+    containerRef,
+
+    onHover,
+    onHoverEnd,
 }) {
+    const [isHeaderHovered, setIsHeaderHovered] = React.useState(false);
+
+    const hiddenItems = React.useMemo(() => {
+        if (!items) return [];
+        // Get unique sprite names that are hidden in this lane
+        const seen = new Set();
+        return items.filter(item => {
+            const isVisible = layerVisibility ? layerVisibility[item.sprite.sprite_name] !== false : true;
+            if (!isVisible && !seen.has(item.sprite.sprite_name)) {
+                seen.add(item.sprite.sprite_name);
+                return true;
+            }
+            return false;
+        });
+    }, [items, layerVisibility]);
+
     const handleItemMouseDown = (e, item) => {
         if (e.button !== 0) return; // Only left click
         e.stopPropagation();
@@ -79,14 +98,44 @@ export function TimelineLane({
         document.addEventListener('mouseup', handleMouseUp);
     };
 
+    const handleItemMouseEnter = (item) => {
+        if (onHover) onHover(item, z, items);
+    };
+
+    const handleItemMouseLeave = () => {
+        if (onHoverEnd) onHoverEnd();
+    };
+
     return (
         <div
             ref={laneRef}
             className="timeline-lane"
             style={{ width: '100%' }}
         >
-            <div className="timeline-lane-header" style={{ width: `${HEADER_WIDTH}px` }}>
+            <div
+                className="timeline-lane-header relative group"
+                style={{ width: `${HEADER_WIDTH}px`, zIndex: isHeaderHovered ? 100 : 'auto' }}
+                onMouseEnter={() => setIsHeaderHovered(true)}
+                onMouseLeave={() => setIsHeaderHovered(false)}
+            >
                 <span className="z-depth-label">{z}</span>
+                {isHeaderHovered && hiddenItems.length > 0 && (
+                    <div className="absolute left-full top-0 z-[200] bg-surface-elevated border border-border shadow-xl rounded-md p-2 min-w-[120px] ml-1">
+                        <div className="text-[10px] uppercase tracking-wider text-muted font-bold mb-1 px-1">Hidden Sprites</div>
+                        {hiddenItems.map(item => (
+                            <button
+                                key={item.sprite.sprite_name}
+                                className="w-full text-left px-2 py-1 text-xs hover:bg-primary-subtle hover:text-primary rounded transition-colors truncate"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onSelectLayer(item.sprite.sprite_name);
+                                }}
+                            >
+                                {item.sprite.sprite_name}
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
             <div className="timeline-lane-content" style={{ paddingLeft: `${HEADER_WIDTH}px` }}>
                 {items.map(item => {
@@ -118,23 +167,28 @@ export function TimelineLane({
                             }}
                             onMouseDown={(e) => handleItemMouseDown(e, item)}
                             onContextMenu={(e) => handleContextMenu(e, item)}
+                            onMouseEnter={() => handleItemMouseEnter(item)}
+                            onMouseLeave={handleItemMouseLeave}
                             title={item.type === 'base'
                                 ? `Base: ${item.sprite.sprite_name} (Z:${z})`
                                 : `Behavior: ${item.sprite.sprite_name} | Type:${item.type} | Index:${item.behaviorIndex} | Time:${item.time}s`}
                         >
-                            {item.type === 'base' ? (
-                                <img
-                                    src={thumbnailSrc}
-                                    className="w-full h-full object-contain pointer-events-none"
-                                    alt={item.sprite.sprite_name}
-                                    draggable={false}
-                                    onError={(e) => {
-                                        e.target.style.display = 'none';
-                                        e.target.nextSibling.style.display = 'flex';
-                                    }}
-                                />
-                            ) : null}
-                            <div className="item-icon" style={{ display: item.type === 'base' ? 'none' : 'flex' }}>
+                            <img
+                                src={thumbnailSrc}
+                                className="w-full h-full object-contain pointer-events-none"
+                                alt={item.sprite.sprite_name}
+                                draggable={false}
+                                onError={(e) => {
+                                    e.target.style.display = 'none';
+                                    if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex';
+                                }}
+                            />
+                            {item.type !== 'base' && (
+                                <div className="item-icon-overlay absolute bottom-0 right-0 w-1/4 h-1/4 bg-surface/80 rounded-tl flex items-center justify-center border-l border-t border-border/50">
+                                    <Icon name="behavior" size={8} />
+                                </div>
+                            )}
+                            <div className="item-icon fallback-icon" style={{ display: 'none' }}>
                                 <Icon name={item.type === 'base' ? 'image' : 'behavior'} size={12} />
                             </div>
                         </div>

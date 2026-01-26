@@ -405,6 +405,8 @@ export class Layer {
 
     _initEvents(config) {
         this.eventRuntimes = [];
+        this.is_background = config.is_background ?? false;
+        this.scroll_speed = Number(config.scroll_speed ?? 0.0);
         const events = config.behaviors || config.events || [];
 
         events.forEach(evt => {

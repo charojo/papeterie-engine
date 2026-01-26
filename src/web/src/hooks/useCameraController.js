@@ -91,6 +91,8 @@ export function useCameraController(theatre = null, storageKey = null) {
     // Handle wheel events (for zoom around cursor)
     const handleWheel = useCallback((e, canvas) => {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
 
         const rect = canvas.getBoundingClientRect();
         const mouseX = e.clientX - rect.left;

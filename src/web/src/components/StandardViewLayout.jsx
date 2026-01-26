@@ -1,15 +1,16 @@
 import React, { useEffect } from 'react';
 import { Button } from '../ui/layout/Button';
-import { Icon } from '../ui/typography/Icon';
+
 
 export const StandardViewLayout = ({
     title,
-    icon = "app",
+
     description,
     onClose,
     children,
     actions,
-    footer
+    footer,
+    contentRef
 }) => {
 
     useEffect(() => {
@@ -23,28 +24,26 @@ export const StandardViewLayout = ({
     }, [onClose]);
 
     return (
-        <div className="flex flex-col h-full bg-base overflow-hidden relative animate-in fade-in duration-300">
+        <div className="flex flex-col h-full bg-base overflow-hidden relative">
             {/* Header */}
-            <header className="flex flex-col md:flex-row md:items-center justify-between border-b border-border p-5 bg-base/95 backdrop-blur z-20 gap-4 md:gap-0 sticky top-0 shadow-sm shrink-0">
-                <div className="min-w-0 flex-1">
-                    <h1 className="m-0 text-xl md:text-2xl font-bold flex items-center gap-4">
-                        <Icon name={icon} variant="roomy" className="text-primary mr-4" />
-                        <span className="bg-clip-text text-transparent bg-gradient-to-r from-text-main to-text-subtle truncate">
-                            {title}
-                        </span>
+            <header className="flex items-center justify-between px-6 py-4 border-b border-border bg-bg-surface-glass backdrop-blur-md sticky top-0 z-20 shrink-0">
+                <div className="min-w-0 flex-1 flex flex-col justify-center">
+                    <h1 className="m-0 text-xl font-bold tracking-tight text-text-main truncate">
+                        {title}
                     </h1>
                     {description && (
-                        <p className="text-muted text-sm m-0 mt-1 max-w-2xl truncate">
+                        <p className="text-text-muted text-sm m-0 mt-0.5 max-w-2xl truncate">
                             {description}
                         </p>
                     )}
                 </div>
 
-                <div className="flex items-start md:items-center gap-6 w-full md:w-auto self-start md:self-center">
-                    {actions && <div className="flex-1 w-full md:w-auto">{actions}</div>}
+                <div className="flex items-center gap-3 shrink-0">
+                    {actions && <div className="flex items-center gap-3">{actions}</div>}
                     <Button
                         onClick={onClose}
                         variant="secondary"
+                        size="sm"
                         className="shrink-0"
                         aria-label="Close"
                     >
@@ -54,7 +53,7 @@ export const StandardViewLayout = ({
             </header>
 
             {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar">
+            <div ref={contentRef} className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar">
                 <div className="max-w-6xl mx-auto h-full flex flex-col">
                     {children}
                 </div>

@@ -62,11 +62,13 @@ export class SceneRenderer {
 
         // --- VISUAL DEBUG: Draw Environmental Interaction Points (Front-most) ---
         // We draw this LAST so it is always on top.
-        layers.forEach(layer => {
-            if (layer._debugInteractionData) {
-                this.debugRenderer.drawInteractionDebug(this.ctx, layer._debugInteractionData, cameraZoom);
-            }
-        });
+        if (debugMode) {
+            layers.forEach(layer => {
+                if (layer._debugInteractionData) {
+                    this.debugRenderer.drawInteractionDebug(this.ctx, layer._debugInteractionData, cameraZoom);
+                }
+            });
+        }
 
         // Emit telemetry to React
         this.emitTelemetry(telemetry, state);

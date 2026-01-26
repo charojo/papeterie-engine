@@ -7,7 +7,8 @@ export function useTimelineEditor({
     selectedLayer,
     selectedKeyframe,
     onTimeChange,
-    forceScrollToSelection
+    forceScrollToSelection,
+    inputContext
 }) {
     const [zoom, setZoom] = useState(20); // pixels per second
     const containerRef = useRef(null);
@@ -131,13 +132,11 @@ export function useTimelineEditor({
     }, [handleScrollIntoView]);
 
     const handleWheel = useCallback((e) => {
+        if (!containerRef.current) return;
         if (e.ctrlKey || e.metaKey) {
-            // e.preventDefault() in React constraint: 
-            // React onWheel is passive by default? No.
-            // But we can try.
-            // Actually, for zooming preventDefault is good to stop browser zoom.
-            // React synthetic event preventDefault works.
             e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
             const delta = e.deltaY > 0 ? -2 : 2;
             setZoom(prev => {
                 const next = prev + delta;
@@ -145,6 +144,35 @@ export function useTimelineEditor({
             });
         }
     }, [setZoom]);
+
+    useEffect(() => {
+        const container = containerRef.current;
+        if (!container) return;
+
+        container.addEventListener('wheel', handleWheel, { passive: false });
+        return () => container.removeEventListener('wheel', handleWheel);
+    }, [handleWheel]);
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+            if (inputContext !== 'timeline') return;
+
+            if (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                const delta = (e.key === '+' || e.key === '=') ? 2 : -2;
+                setZoom(prev => {
+                    const next = prev + delta;
+                    return Math.max(5, Math.min(100, next));
+                });
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown, { capture: true });
+        return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
+    }, [inputContext, setZoom]);
 
 
 
@@ -157,6 +185,32 @@ export function useTimelineEditor({
     }, [zoom, onTimeChange]);
 
     const [contextMenu, setContextMenu] = useState(null);
+    const [hoveredItems, setHoveredItems] = useState(null);
+    const hoverTimerRef = useRef(null);
+
+    const handleItemHover = useCallback((item, z, itemsInLane) => {
+        if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+        const overlaps = itemsInLane.filter(i => Math.abs(i.time - item.time) < 0.01);
+        if (overlaps.length > 1) {
+            const laneIndex = sortedZDepths.indexOf(z);
+            setHoveredItems({
+                time: item.time,
+                itemWidth: item.type === 'base' ? 24 : 12,
+                laneIndex,
+                items: overlaps
+            });
+        }
+    }, [sortedZDepths]);
+
+    const handleItemHoverEnd = useCallback(() => {
+        hoverTimerRef.current = setTimeout(() => {
+            setHoveredItems(null);
+        }, 150);
+    }, []);
+
+    const handlePopupMouseEnter = useCallback(() => {
+        if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+    }, []);
 
     const handleContextMenu = useCallback((e, item) => {
         e.preventDefault();
@@ -175,6 +229,7 @@ export function useTimelineEditor({
     return {
         zoom, setZoom, containerRef, laneRefs, sortedZDepths, lanes, behaviorTimeOffsets,
         handleTimelineClick, skipScrollRef, HEADER_WIDTH,
-        contextMenu, setContextMenu, handleContextMenu, closeContextMenu, handleWheel
+        contextMenu, setContextMenu, handleContextMenu, closeContextMenu, handleWheel,
+        hoveredItems, handleItemHover, handleItemHoverEnd, handlePopupMouseEnter
     };
 }

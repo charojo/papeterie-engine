@@ -20,8 +20,8 @@ def check_css_compliance():
             if not file.endswith((".jsx", ".js")):
                 continue
 
-            # Skip ThemeManager.js as it contains the centralized fallbacks
-            if file == "ThemeManager.js":
+            # Skip centralized fallbacks or documentation-only views
+            if file in ["ThemeManager.js", "DesignSystemView.jsx"]:
                 continue
 
             # Skip test files for hardcoded colors (often used in mock/expect)

@@ -16,7 +16,9 @@ export function useSceneKeyboardShortcuts({
     undo,
     redo,
     selectedKeyframe,
-    _inputContext // 'vis' | 'timeline' | 'list'
+    _inputContext, // 'vis' | 'timeline' | 'list'
+    isPlaying,
+    onPlayPause
 }) {
 
     // Helper to calculate next/prev Z-depth jump
@@ -158,7 +160,7 @@ export function useSceneKeyboardShortcuts({
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [undo, redo, selectedKeyframe, onSpriteSelected, onKeyframeDelete]);
+    }, [undo, redo, selectedKeyframe, onSpriteSelected, onKeyframeDelete, isPlaying, onPlayPause]);
 
     return {
         handleTimelineArrow,

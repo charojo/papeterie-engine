@@ -90,7 +90,7 @@ export class SelectionManager {
      */
     handleClick(worldX, worldY, layers, width, height, scroll, time) {
         // Find sprite under cursor (reverse order for top-most first)
-        console.log(`[SelectionManager] handleClick at world pos (${worldX.toFixed(1)}, ${worldY.toFixed(1)}), testing ${layers.length} layers`);
+
 
         for (let i = layers.length - 1; i >= 0; i--) {
             const layer = layers[i];
@@ -99,11 +99,11 @@ export class SelectionManager {
 
             if (layer.containsPoint(worldX, worldY, width, height, scroll, time)) {
                 // We found a hit
-                console.log(`[SelectionManager] HIT: ${layer.config.sprite_name}`);
+
                 return layer.config.sprite_name;
             }
         }
-        console.log(`[SelectionManager] No sprite hit`);
+
         return null; // Clicked on empty space
     }
 

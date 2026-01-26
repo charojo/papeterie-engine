@@ -235,7 +235,7 @@ export function useTheatreStage({
         if (!layer || typeof layer.getTransform !== 'function' || typeof layer._getBaseDimensions !== 'function') return;
 
         const canvas = canvasRef.current;
-        const transform = layer.getTransform(canvas.height, canvas.width, theatreRef.current.scroll, currentTime || 0);
+        const transform = layer.getTransform(canvas.height, canvas.width, theatreRef.current.scroll, theatreRef.current.elapsedTime || 0);
         const spriteWorldX = (transform.base_x || 0) + (transform.x || 0);
         const spriteWorldY = (transform.base_y || 0) + (transform.y || 0);
 
@@ -260,7 +260,7 @@ export function useTheatreStage({
         const targetPanX = canvas.width / 2 - spriteWorldX;
         const targetPanY = canvas.height / 2 - spriteWorldY;
         cameraController.setPan(targetPanX, targetPanY);
-    }, [currentTime, cameraController]);
+    }, [cameraController]);
 
     useEffect(() => {
         recenterCameraOnSprite(selectedSprite);
@@ -272,6 +272,9 @@ export function useTheatreStage({
                 const { width, height } = containerRef.current.getBoundingClientRect();
                 canvasRef.current.width = width;
                 canvasRef.current.height = height;
+                if (theatreRef.current && typeof theatreRef.current.renderFrame === 'function') {
+                    theatreRef.current.renderFrame(0);
+                }
             }
         };
         handleResize();
@@ -357,11 +360,7 @@ export function useTheatreStage({
 
             if (e.code === 'Space') {
                 e.preventDefault();
-                if (onPlayPause) onPlayPause();
-                else if (theatreRef.current) {
-                    theatreRef.current.togglePause();
-                    setIsPaused(theatreRef.current.isPaused);
-                }
+                if (onPlayPause) onPlayPause(!isPlaying);
                 return;
             }
 
@@ -425,6 +424,12 @@ export function useTheatreStage({
             }
 
             if (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') {
+                if (inputContext && inputContext !== 'vis') return; // Only zoom/scale in theatre if focus is there (or no focus)
+
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+
                 const isPlus = (e.key === '+' || e.key === '=');
                 if (selectedSprite) {
                     const tf = layer.getTransform(theatreRef.current.canvas.height, theatreRef.current.canvas.width, 0, theatreRef.current.elapsedTime);
@@ -446,7 +451,7 @@ export function useTheatreStage({
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [selectedSprite, onPlayPause, onSpritePositionChanged, onSpriteScaleChanged, inputContext, onTimelineArrow, onListArrow, zoom, setZoom, recenterCameraOnSprite]);
+    }, [selectedSprite, onSpritePositionChanged, onSpriteScaleChanged, inputContext, onTimelineArrow, onListArrow, zoom, setZoom, recenterCameraOnSprite, onPlayPause, isPlaying]);
 
     return {
         canvasRef, theatreRef, containerRef, isDragging, isPaused, isCropMode, setIsCropMode, cursorStyle, localRotation, setLocalRotation,

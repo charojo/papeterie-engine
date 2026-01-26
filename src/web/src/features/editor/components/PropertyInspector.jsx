@@ -69,6 +69,7 @@ export function PropertyInspector({
                             type="number"
                             value={layer.x_offset}
                             onChange={(e) => handleChange('x_offset', parseFloat(e.target.value))}
+                            aria-label="X Offset"
                         />
                     </FormRow>
                     <FormRow label="Y Offset">
@@ -76,6 +77,7 @@ export function PropertyInspector({
                             type="number"
                             value={layer.y_offset}
                             onChange={(e) => handleChange('y_offset', parseFloat(e.target.value))}
+                            aria-label="Y Offset"
                         />
                     </FormRow>
                 </div>
@@ -86,6 +88,7 @@ export function PropertyInspector({
                             value={layer.scale ?? 1}
                             onChange={(e) => handleChange('scale', parseFloat(e.target.value))}
                             step={0.1}
+                            aria-label="Scale"
                         />
                     </FormRow>
                     <FormRow label="Rotation">
@@ -93,6 +96,7 @@ export function PropertyInspector({
                             type="number"
                             value={layer.rotation ?? 0}
                             onChange={(e) => handleChange('rotation', parseFloat(e.target.value))}
+                            aria-label="Rotation"
                         />
                     </FormRow>
                 </div>
@@ -102,6 +106,7 @@ export function PropertyInspector({
                         value={layer.z_depth ?? 0}
                         onChange={(e) => handleChange('z_depth', parseFloat(e.target.value))}
                         step={1}
+                        aria-label="Z Depth"
                     />
                 </FormRow>
                 <div className="flex items-center gap-2 pt-2">
@@ -138,6 +143,7 @@ export function PropertyInspector({
                                         value={behavior.frequency}
                                         onChange={(e) => handleBehaviorChange(idx, 'frequency', parseFloat(e.target.value))}
                                         step={0.1}
+                                        aria-label="Frequency"
                                     />
                                 </FormRow>
                                 <FormRow label="Amplitude">
@@ -145,6 +151,7 @@ export function PropertyInspector({
                                         type="number"
                                         value={behavior.amplitude}
                                         onChange={(e) => handleBehaviorChange(idx, 'amplitude', parseFloat(e.target.value))}
+                                        aria-label="Amplitude"
                                     />
                                 </FormRow>
                             </div>
@@ -156,12 +163,14 @@ export function PropertyInspector({
                                         type="number"
                                         value={behavior.velocity}
                                         onChange={(e) => handleBehaviorChange(idx, 'velocity', parseFloat(e.target.value))}
+                                        aria-label="Velocity"
                                     />
                                 </FormRow>
                                 <FormRow label="Cap">
                                     <Select
                                         value={behavior.cap_behavior}
                                         onChange={(e) => handleBehaviorChange(idx, 'cap_behavior', e.target.value)}
+                                        aria-label="Cap"
                                     >
                                         {['stop', 'bounce', 'loop'].map(opt => (
                                             <option key={opt} value={opt}>{opt}</option>
@@ -178,6 +187,7 @@ export function PropertyInspector({
                                         type="number"
                                         value={behavior.frequency}
                                         onChange={(e) => handleBehaviorChange(idx, 'frequency', parseFloat(e.target.value))}
+                                        aria-label="Freq"
                                     />
                                 </FormRow>
                                 <FormRow label="Min">
@@ -188,6 +198,7 @@ export function PropertyInspector({
                                         step={0.1}
                                         max={1}
                                         min={0}
+                                        aria-label="Min"
                                     />
                                 </FormRow>
                             </div>

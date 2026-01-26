@@ -82,7 +82,9 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
         undo,
         redo,
         selectedKeyframe,
-        inputContext
+        inputContext,
+        isPlaying,
+        onPlayPause: setIsPlaying
     });
 
     const theatreResizable = useResizableRatio(
@@ -107,40 +109,19 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
     }, [mainLayoutResizable]);
 
     const handleTheatreResizeDoubleClick = useCallback(() => {
-        const spriteCount = asset.config?.layers?.length || 0;
-        const timelineHeight = 66 + (spriteCount * 34);
-        const containerHeight = theatreTimelineContainerRef.current?.offsetHeight || 1000;
-        const targetTheatreRatio = 1 - (timelineHeight / containerHeight);
-
-        if (theatreResizable.ratio >= targetTheatreRatio - 0.02) {
+        if (theatreResizable.ratio >= 0.95) {
             theatreResizable.setRatio(0.65);
         } else {
-            theatreResizable.setRatio(targetTheatreRatio);
+            const laneCount = asset.config?.layers?.length || 0;
+            const minLanes = Math.min(laneCount, 2);
+            const neededHeight = 28 + 40 + (minLanes * 34); // Ruler + Controls + Lanes
+            const containerHeight = theatreTimelineContainerRef.current?.offsetHeight || 800;
+            const targetRatio = Math.min(0.98, 1 - (neededHeight / containerHeight));
+            theatreResizable.setRatio(targetRatio);
         }
-    }, [asset.config?.layers?.length, theatreResizable]);
+    }, [theatreResizable, asset.config?.layers?.length]);
 
-    // Global Hotkeys: Undo/Redo and Deletion
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
 
-            if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'z') {
-                e.preventDefault();
-                undo();
-            } else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'z'))) {
-                e.preventDefault();
-                redo();
-            } else if (!isInput && ['Delete', 'Backspace'].includes(e.key)) {
-                if (selectedKeyframe) {
-                    e.preventDefault();
-                    handleKeyframeDelete(selectedKeyframe.spriteName, selectedKeyframe.behaviorIndex);
-                    setSelectedKeyframe(null);
-                }
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [undo, redo, selectedKeyframe, handleKeyframeDelete]);
 
     // Auto-scroll to selected sprite in list
     useEffect(() => {
@@ -174,21 +155,6 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
         if (!setContextualActions || !asset) return;
 
         setContextualActions({
-            play: (
-                <div className="flex items-center gap-1">
-                    <button
-                        className="p-1 px-2 rounded hover:bg-bg-elevated transition-colors text-text-muted hover:text-primary flex items-center gap-1.5"
-                        onClick={() => setIsPlaying(!isPlaying)}
-                        title={isPlaying ? "Pause Scene" : "Play Scene"}
-                    >
-                        <Icon name={isPlaying ? "pause" : "play"} size={16} />
-                        <span className="text-xxs font-semibold uppercase tracking-wider">{isPlaying ? "Pause" : "Play"}</span>
-                    </button>
-                    <div className="text-xxs font-mono text-text-muted/60 min-w-[50px]">
-                        {currentTime.toFixed(2)}s
-                    </div>
-                </div>
-            ),
             right: (
                 <button
                     className="p-1.5 rounded-full hover:bg-danger-muted text-text-muted hover:text-danger transition-colors"
@@ -201,7 +167,7 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
         });
 
         return () => setContextualActions(null);
-    }, [setContextualActions, asset, isPlaying, currentTime, setIsPlaying, assetController.handleDeleteClick]);
+    }, [setContextualActions, asset, assetController.handleDeleteClick]);
 
     return {
         ...assetController,

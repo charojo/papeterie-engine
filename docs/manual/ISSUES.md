@@ -67,6 +67,16 @@ Derived from `docs/design/regression_analysis_report.md` (Dated 2026-01-13).
 | **FIXED 19** | UI/UX | **Settings Menu Refactoring**: Replaced modal dialogs with view-based navigation for Keyboard Shortcuts, Licenses, and Design System. | [FIXED] |
 | **FIXED 20** | UI/UX | **Sprite List Header**: Fixed sticky header scrolling behavior in sprite list editor. | [FIXED] |
 | **FIXED 21** | Code Quality | **License Attribution**: Implemented comprehensive license tracking system with automated scripts for frontend and backend dependencies. | [FIXED] |
+| **FIXED 22** | UI/UX | **TopBar Cleanup**: Removed redundant play/pause and time controls (Issue 1). | [FIXED] |
+| **FIXED 23** | UI/UX | **Timeline Behavior Icons**: Overlaid behavior icons on sprite thumbnails in timeline keyframes (Issue 2). | [FIXED] |
+| **FIXED 24** | UI/UX | **Hidden Sprites List**: Added hover list for selecting hidden sprites in timeline lanes (Issue 3). | [FIXED] |
+| **FIXED 25** | UI/UX | **Timeline Ruler**: Fixed ruler width stretching and triangle marker visibility (Issue 4, 11). | [FIXED] |
+| **FIXED 26** | UI/UX | **Tabs Styling**: Improved active state styling for scene config panel tabs (Issue 5). | [FIXED] |
+| **FIXED 27** | Engine/UI | **Overlay Toggle**: Fixed re-render logic for overlay toggle while paused (Issue 6). | [FIXED] |
+| **FIXED 28** | Engine Core | **Boat Debug**: Made boat tilt/contact debug conditional on Overlay toggle (Issue 7). | [FIXED] |
+| **FIXED 29** | UI/UX | **Timeline Resize**: Added double-click to minimize timeline functionality (Issue 8). | [FIXED] |
+| **FIXED 30** | UI/UX | **Consistent BG**: Unified settings view background with main app `bg-base` (Issue 9). | [FIXED] |
+| **FIXED 31** | UI/UX | **Multi-Column Grid**: Updated license view to use multi-column responsive grid (Issue 10). | [FIXED] |
 
 ---
 
@@ -110,7 +120,8 @@ Derived from `docs/design/css_design.md` and `docs/design/architecture_review.md
 | Issue | Description | Status |
 | :--- | :--- | :--- |
 | **UX-001** | **Escape Key Closing**<br>Escape key does not close the "Add Behavior" popup. | [FIXED] |
-| **UI-BUG-001** | **Layout Safety**<br>Buttons (Search/Cancel) go offscreen or are too close in Detailed Scene View. | **In Progress** |
+| **UI-BUG-001** | **Layout Safety**<br>Buttons (Search/Cancel) go offscreen or are too close in Detailed Scene View. | **Partially Resolved** (Batch 1 Cleanup) |
+| **UI-BUG-002** | **Timeline Visibility**<br>Keyframes/Behaviors hard to identify visually. | [FIXED] (Batch 1 Icons) |
 
 ---
 

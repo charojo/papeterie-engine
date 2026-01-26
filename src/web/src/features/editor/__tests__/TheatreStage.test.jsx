@@ -445,6 +445,28 @@ describe('TheatreStage', () => {
             fireEvent.keyDown(window, { code: 'ArrowUp' });
             expect(onListArrow).toHaveBeenCalledWith('ArrowUp', expect.any(Object));
         });
+
+        it('does NOT zoom/scale with +/- keys when context is timeline', async () => {
+            const onSpriteScaleChanged = vi.fn();
+            render(
+                <TheatreStage
+                    scene={mockScene}
+                    sceneName="test_scene"
+                    selectedSprite="boat"
+                    onSpriteScaleChanged={onSpriteScaleChanged}
+                    inputContext="timeline"
+                />
+            );
+
+            await new Promise(resolve => setTimeout(resolve, 0));
+            const theatre = mockTheatreInstances[0];
+            theatre.layersByName.set('boat', {
+                getTransform: vi.fn().mockReturnValue({ scale: 1.0 })
+            });
+
+            fireEvent.keyDown(window, { key: '+' });
+            expect(onSpriteScaleChanged).not.toHaveBeenCalled();
+        });
     });
 
     describe('UI Controls', () => {

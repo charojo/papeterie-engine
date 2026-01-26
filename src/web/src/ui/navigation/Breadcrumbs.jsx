@@ -9,7 +9,7 @@ const Breadcrumbs = ({ items, className }) => {
                 {items.map((item, index) => {
                     const isLast = index === items.length - 1;
                     return (
-                        <li key={item.href || index} className="inline-flex items-center">
+                        <li key={`${index}-${item.label}-${item.href || ''}`} className="inline-flex items-center">
                             {index > 0 && (
                                 <Icon name="chevron_right" size={16} className="mx-1 text-text-subtle" />
                             )}

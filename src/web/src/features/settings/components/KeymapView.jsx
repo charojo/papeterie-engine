@@ -1,18 +1,37 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { StandardViewLayout } from '../../../components/StandardViewLayout';
+import { useZoomableGrid } from '../../../hooks/useZoomableGrid';
+import { ZoomControls } from '../../../components/ZoomControls';
 
 export const KeymapView = ({ onBack }) => {
+    const scrollContainerRef = useRef(null);
+    const { zoom, setZoom, gridStyle, minZoom, maxZoom } = useZoomableGrid({
+        initialZoom: 350,
+        containerRef: scrollContainerRef
+    });
+
+    const headerActions = (
+        <ZoomControls
+            zoom={zoom}
+            onChange={setZoom}
+            min={minZoom}
+            max={maxZoom}
+        />
+    );
+
     return (
         <StandardViewLayout
             title="Keyboard Shortcuts"
             description="A complete list of keyboard shortcuts for efficient workflow."
             icon="keyboard"
             onClose={onBack}
+            actions={headerActions}
+            contentRef={scrollContainerRef}
         >
             <div className="space-y-6">
                 <div className="space-y-4">
                     <h4 className="text-sm font-semibold text-subtle uppercase tracking-wide px-1">Selection &amp; Editing</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid gap-4" style={gridStyle}>
                         <KeymapItem label="Select Sprite" keyCombo={['Click']} />
                         <KeymapItem label="Multi-Select" keyCombo={['Shift', '+', 'Click']} />
                         <KeymapItem label="Undo / Redo" keyCombo={['Ctrl', '+', 'Z / Y']} />
@@ -23,7 +42,7 @@ export const KeymapView = ({ onBack }) => {
 
                 <div className="space-y-4">
                     <h4 className="text-sm font-semibold text-subtle uppercase tracking-wide px-1">Movement &amp; Scale</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid gap-4" style={gridStyle}>
                         <KeymapItem label="Move Sprite" keyCombo={['Arrows']} />
                         <KeymapItem label="Fast Move" keyCombo={['Shift', '+', 'Arrows']} />
                         <KeymapItem label="Precision Move" keyCombo={['Ctrl', '+', 'Arrows']} />
@@ -34,7 +53,7 @@ export const KeymapView = ({ onBack }) => {
 
                 <div className="space-y-4">
                     <h4 className="text-sm font-semibold text-subtle uppercase tracking-wide px-1">Timeline &amp; Layers (Hover)</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid gap-4" style={gridStyle}>
                         <KeymapItem label="Scrub Time" keyCombo={['Left', '/', 'Right']} />
                         <KeymapItem label="Shift Keyframe" keyCombo={['Left', '/', 'Right']} />
                         <KeymapItem label="Reorder Layer" keyCombo={['Up', '/', 'Down']} />
@@ -44,7 +63,7 @@ export const KeymapView = ({ onBack }) => {
 
                 <div className="space-y-4">
                     <h4 className="text-sm font-semibold text-subtle uppercase tracking-wide px-1">Playback</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid gap-4" style={gridStyle}>
                         <KeymapItem label="Play / Pause Scene" keyCombo={['Space']} />
                         <KeymapItem label="Alt Behavior" keyCombo={['Alt', '+', 'Key']} />
                     </div>

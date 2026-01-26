@@ -88,6 +88,8 @@ describe('useCameraController', () => {
 
         const mockEvent = {
             preventDefault: vi.fn(),
+            stopPropagation: vi.fn(),
+            stopImmediatePropagation: vi.fn(),
             ctrlKey: true,
             deltaY: -100, // Zoom in
             clientX: 50,
@@ -112,6 +114,8 @@ describe('useCameraController', () => {
 
         const mockEvent = {
             preventDefault: vi.fn(),
+            stopPropagation: vi.fn(),
+            stopImmediatePropagation: vi.fn(),
             ctrlKey: false,
             deltaX: 10,
             deltaY: 20

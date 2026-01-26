@@ -155,12 +155,12 @@ export const SpriteListEditor = React.memo(function SpriteListEditor({
             <div className="flex-1 overflow-y-scroll flex flex-col gap-px px-0.5">
                 {/* Column Headers - Sticky inside scrollable container */}
                 <div
-                    className="sticky top-0 z-110 flex items-center gap-1 px-1 py-1 border-b border-muted bg-accent text-xxs font-bold uppercase tracking-wider text-muted select-none cursor-pointer"
+                    className="sticky top-0 z-110 flex items-center gap-0.5 px-1 py-1 border-b border-muted bg-accent text-xxs font-bold uppercase tracking-wider text-muted select-none cursor-pointer"
                     onDoubleClick={onHeaderDoubleClick}
                     title="Double-click to toggle sidebar size"
                 >
                     {/* Visibility Header */}
-                    <div className="flex items-center justify-center gap-0.5 sl-col-vis" title="Twisty / Expand">
+                    <div className="flex items-center justify-center gap-0 sl-col-vis" title="Twisty / Expand">
                         <div className="sl-col-spacer-12"></div>
                         {/* Placeholder for Add Behavior is integrated into the width/spacing if needed, or separate column */}
                     </div>
@@ -409,7 +409,7 @@ function SpriteAccordionItem({
             style={{ zIndex: isAdding ? 100 : (isSelected ? 1 : 'auto'), position: (isAdding || isSelected) ? 'relative' : 'static' }}
         >
             <div
-                className="flex items-center gap-1 px-1 py-1 cursor-pointer select-none min-h-7"
+                className="flex items-center gap-0.5 px-1 py-1 cursor-pointer select-none min-h-7"
                 onClick={(e) => {
                     onSelect(e.shiftKey);
                     // Toggle expansion only if NOT shift-clicking (selecting multiple shouldn't auto-collapse/expand unpredictably unless forced)

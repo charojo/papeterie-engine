@@ -102,6 +102,7 @@ const icons = {
     keyboard: Keyboard,
     user: User,
     spinner: Loader2,
+    layers: Layers,
 };
 
 const VARIANTS = {

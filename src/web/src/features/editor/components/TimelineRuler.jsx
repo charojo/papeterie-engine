@@ -33,20 +33,62 @@ export function TimelineRuler({
         <div
             className="timeline-ruler"
             data-testid="timeline-ruler"
-            style={{ width: `${totalWidth + HEADER_WIDTH}px` }}
+            style={{ width: '100%', minWidth: `${totalWidth + HEADER_WIDTH}px` }}
             onMouseDown={handleMouseDown}
         >
             <div className="timeline-header-gutter" style={{ width: `${HEADER_WIDTH}px` }} />
-            <div className="timeline-ruler-content" style={{ left: `${HEADER_WIDTH}px`, width: `${totalWidth}px` }}>
-                {Array.from({ length: Math.ceil(duration) + 1 }).map((_, i) => (
-                    <div
-                        key={i}
-                        className="timeline-marker"
-                        style={{ left: `${i * zoom}px` }}
-                    >
-                        <span className="timeline-marker-label">{i}s</span>
-                    </div>
-                ))}
+            <div className="timeline-ruler-content" style={{ left: `${HEADER_WIDTH}px`, width: `calc(100% - ${HEADER_WIDTH}px)`, minWidth: `${totalWidth}px` }}>
+                {(() => {
+                    // 1. Calculate steps based on zoom
+                    // Target ~75px per major unit
+                    const minPx = 75;
+                    const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 30, 60];
+                    let majorStep = steps.find(s => s * zoom >= minPx) || 60;
+
+                    // Determine minor step (subdivisions)
+                    let minorStep;
+                    if (majorStep === 0.1) minorStep = 0.05; // 2 ticks
+                    else if (majorStep === 0.2) minorStep = 0.05; // 4 ticks
+                    else if (majorStep === 0.5) minorStep = 0.1; // 5 ticks
+                    else if (majorStep === 1) minorStep = 0.1; // 10 ticks (or 0.2 5 ticks)
+                    else if (majorStep === 2) minorStep = 0.5; // 4 ticks
+                    else if (majorStep === 5) minorStep = 1;   // 5 ticks
+                    else if (majorStep === 10) minorStep = 1;  // 10 ticks
+                    else if (majorStep === 30) minorStep = 5;  // 6 ticks
+                    else minorStep = 10; // 6 ticks
+
+                    // 2. Generate markers
+                    const markers = [];
+                    // Add buffer because duration might not align perfectly
+                    const end = Math.max(duration, 200);
+
+                    // Loop with integer iterator to avoid float accumulation errors
+                    const totalTicks = Math.ceil(end / minorStep);
+
+                    for (let i = 0; i <= totalTicks; i++) {
+                        const time = i * minorStep;
+                        // Check if close to major step
+                        // use epsilon for float comparison
+                        const isMajor = Math.abs(time % majorStep) < 0.001 || Math.abs((time % majorStep) - majorStep) < 0.001;
+
+                        markers.push(
+                            <div
+                                key={`${time.toFixed(2)}`}
+                                className={`timeline-marker ${isMajor ? 'major-tick' : 'minor-tick'}`}
+                                style={{ left: `${time * zoom}px` }}
+                            >
+                                {isMajor && (
+                                    <>
+                                        <div className="tick-line major" />
+                                        <span className="timeline-marker-label">{Number.isInteger(time) ? time : time.toFixed(1)}</span>
+                                    </>
+                                )}
+                                {!isMajor && <div className="tick-line minor" />}
+                            </div>
+                        );
+                    }
+                    return markers;
+                })()}
                 {behaviorTimeOffsets.map((t, idx) => (
                     <div
                         key={`${t}-${idx}`}

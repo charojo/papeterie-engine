@@ -55,7 +55,7 @@ export class Theatre {
 
         // Interaction state
         this.isCropMode = false;
-        this.debugMode = false;
+        this._debugMode = false;
 
         // Camera state (private backing fields)
         this._cameraZoom = 1.0;
@@ -132,6 +132,14 @@ export class Theatre {
 
     get onTelemetry() {
         return this.renderer.onTelemetry;
+    }
+
+    get debugMode() { return this._debugMode; }
+    set debugMode(v) {
+        if (v !== this._debugMode) {
+            this._debugMode = v;
+            if (this.isPaused || !this.isRunning) this.renderFrame(0);
+        }
     }
 
 
@@ -219,6 +227,13 @@ export class Theatre {
         // One initial draw
         this.renderFrame(0);
         this._isInitializing = false;
+
+        // If a scene update was suppressed during initialization, apply it now
+        if (this._suppressedSceneData) {
+            const data = this._suppressedSceneData;
+            this._suppressedSceneData = null;
+            this.updateScene(data);
+        }
     }
 
     start() {
@@ -271,7 +286,7 @@ export class Theatre {
     async updateScene(newSceneData) {
         if (this._isInitializing) {
             log.debug(`[${this.sceneName}] updateScene suppressed during initialization`);
-            this.sceneData = newSceneData;
+            this._suppressedSceneData = newSceneData;
             return;
         }
 
