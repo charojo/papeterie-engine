@@ -189,7 +189,7 @@ def test_environmental_reaction_pivot_on_crest(mocker, dummy_png):
 
     # Check if rotate was called with the damped angle
     assert rotate_mock.called, "Expected pygame.transform.rotate to be called for non-zero tilt"
-    args, kwargs = rotate_mock.call_args
+    args, _ = rotate_mock.call_args
     assert args[1] == pytest.approx(2.855, abs=0.1)
 
     # Check vertical position: target_env_y = (y_stern + y_bow) / 2 = 405

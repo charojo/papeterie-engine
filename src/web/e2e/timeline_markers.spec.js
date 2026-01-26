@@ -1,36 +1,22 @@
 import { test, expect } from '@playwright/test';
-import { ensureSceneExists } from './utils.js';
+import { ensureSceneExists, openFirstScene } from './utils.js';
 
 test.describe('Timeline Editor Visual Tests', () => {
     test.beforeEach(async ({ page }) => {
         // Navigate and ensure a scene exists
         await page.goto('/');
 
-        // Handle Login if needed
-        const loginButton = page.getByRole('button', { name: 'Enter Local Theater' });
-        if (await loginButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-            await loginButton.click();
-        }
-
         await ensureSceneExists(page);
     });
 
     test('time offset triangle markers are visible in timeline ruler', async ({ page }) => {
-        // Check if we are already in Scene Detail view (e.g. if ensureSceneExists created a new scene)
-        const playButton = page.getByRole('button', { name: 'Play Scene' });
-        const inSceneDetail = await playButton.isVisible({ timeout: 1000 }).catch(() => false);
+        // Ensure we open a scene
+        await openFirstScene(page);
 
-        if (!inSceneDetail) {
-            // Open a scene from the list
-            const anyScene = page.locator('[data-testid^="item-"]').first();
-            await expect(anyScene).toBeVisible();
-            await anyScene.click();
-        }
+        // Ensure we are in the scene detail view
+        await expect(page.locator('.scene-detail-visual-wrapper')).toBeVisible({ timeout: 10000 });
 
-        // Click Play Scene to enter theatre view
-        if (await playButton.isVisible({ timeout: 3000 }).catch(() => false)) {
-            await playButton.click();
-        }
+
 
         // Wait for timeline to be visible
         const timelineRuler = page.locator('[data-testid="timeline-ruler"]');
@@ -51,6 +37,41 @@ test.describe('Timeline Editor Visual Tests', () => {
             await page.waitForTimeout(500);
 
             console.log('2. Clicking "Add Behavior" for the first visible sprite in the list');
+
+            // Check if there are any sprites
+            if (await page.locator('.card-interactive').count() === 0) {
+                console.log('No sprites found. Adding a test sprite...');
+
+                // 1. Click Add Sprite Button in Timeline Toolbar
+                const addSpriteBtn = page.locator('button[title="Add Sprite"]');
+                await addSpriteBtn.waitFor({ state: 'visible', timeout: 5000 });
+                await addSpriteBtn.click();
+
+                // 2. Wait for Sprite Selection Dialog/Grid
+                const grid = page.locator('.asset-selection-grid');
+                await grid.waitFor({ state: 'visible', timeout: 5000 });
+
+                // 3. Switch to Global filter to ensure we see default sprites
+                const globalBtn = page.getByRole('button', { name: 'Global' });
+                if (await globalBtn.isVisible()) {
+                    await globalBtn.click();
+                    // Wait for loading to finish/items to appear
+                    await page.waitForTimeout(1000);
+                }
+
+                // 4. Click the first available sprite item
+                const firstSprite = page.locator('.asset-item-card:not([data-testid="create-item-button"])').first();
+                await firstSprite.waitFor({ state: 'visible', timeout: 10000 });
+                console.log('Selecting sprite:', await firstSprite.getAttribute('data-testid'));
+                await firstSprite.click();
+
+                // 5. Wait for dialog to close and sprite list to show items
+                await grid.waitFor({ state: 'hidden', timeout: 5000 });
+                console.log('Sprite added, dialog closed.');
+            }
+
+            // Wait for at least one sprite to be loaded in the list
+            await page.locator('.card-interactive').first().waitFor({ state: 'visible', timeout: 10000 });
 
             // Try to find the button inside a sprite accordion item specifically
             // The structure is roughly: .card-interactive > div (header) > .sl-col-add > button

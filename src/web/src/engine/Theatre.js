@@ -85,8 +85,8 @@ export class Theatre {
         if (v !== this._cameraZoom) {
             log.debug(`[${this.sceneName}] cameraZoom: ${this._cameraZoom.toFixed(3)} -> ${v.toFixed(3)}`);
             this._cameraZoom = v;
-            // If paused, force a render
-            if (this.isPaused) this.renderFrame(0);
+            // If paused or not running, force a render to show the change
+            if (this.isPaused || !this.isRunning) this.renderFrame(0);
         }
     }
 
@@ -99,7 +99,7 @@ export class Theatre {
         }
         if (v !== this._cameraPanX) {
             this._cameraPanX = v;
-            if (this.isPaused) this.renderFrame(0);
+            if (this.isPaused || !this.isRunning) this.renderFrame(0);
         }
     }
 
@@ -112,7 +112,7 @@ export class Theatre {
         }
         if (v !== this._cameraPanY) {
             this._cameraPanY = v;
-            if (this.isPaused) this.renderFrame(0);
+            if (this.isPaused || !this.isRunning) this.renderFrame(0);
         }
     }
 
@@ -241,11 +241,20 @@ export class Theatre {
     pause() {
         this.isPaused = true;
         this.audioManager.stopAll();
+        // One final render at the current state
+        this.renderFrame(0);
+        // The loop will stop itself on the next iteration because isPaused is true
     }
 
     resume() {
+        const wasPaused = this.isPaused;
         this.isPaused = false;
         this.lastTime = performance.now();
+
+        // If it was paused but already running (loop stopped itself), restart it
+        if (wasPaused && this.isRunning && !this.animationFrameId) {
+            this.animationFrameId = _requestAnimationFrame(this.loop);
+        }
     }
 
     togglePause() {
@@ -312,28 +321,31 @@ export class Theatre {
     loop(timestamp) {
         if (!this.isRunning) return;
 
+        // If paused, we stop the animation frame chain to save CPU.
+        // resume() or other state-changing methods will restart it or force a render.
+        if (this.isPaused) {
+            this.animationFrameId = null;
+            return;
+        }
+
         const dt = (timestamp - this.lastTime) / 1000.0;
         this.lastTime = timestamp;
 
-        if (this.isPaused) {
-            this.renderFrame(0);
-        } else {
-            this.elapsedTime += dt;
+        this.elapsedTime += dt;
 
-            // Throttle React state updates to ~30fps
-            if (this.onTimeUpdate && (timestamp - this.lastUpdateTime > 33)) {
-                this.onTimeUpdate(this.elapsedTime);
-                this.lastUpdateTime = timestamp;
-            }
-
-            if (!this.soloSprite) {
-                this.scroll += 180 * dt;
-            }
-
-            this.audioManager.update(this.elapsedTime);
-
-            this.renderFrame(dt);
+        // Throttle React state updates to ~30fps
+        if (this.onTimeUpdate && (timestamp - this.lastUpdateTime > 33)) {
+            this.onTimeUpdate(this.elapsedTime);
+            this.lastUpdateTime = timestamp;
         }
+
+        if (!this.soloSprite) {
+            this.scroll += 180 * dt;
+        }
+
+        this.audioManager.update(this.elapsedTime);
+
+        this.renderFrame(dt);
 
         this.animationFrameId = _requestAnimationFrame(this.loop);
     }
@@ -409,7 +421,7 @@ export class Theatre {
 
     selectSprite(name, isSync = false) {
         this.selectionManager.select(name, this.layersByName, isSync);
-        if (this.isPaused) this.renderFrame(0);
+        if (this.isPaused || !this.isRunning) this.renderFrame(0);
     }
 
     getSelectedSprite() {

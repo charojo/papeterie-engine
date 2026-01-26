@@ -34,7 +34,7 @@ async def list_scenes(
 
     scenes = []
 
-    logger.info(f"Scanning scenes in {scenes_dir}")
+    logger.debug(f"Scanning scenes in {scenes_dir}")
     if not scenes_dir.exists():
         return scenes
 
@@ -92,7 +92,7 @@ async def list_scenes(
                 )
             )
 
-    logger.info(f"Found {len(scenes)} scenes")
+    logger.debug(f"Found {len(scenes)} scenes")
     return scenes
 
 

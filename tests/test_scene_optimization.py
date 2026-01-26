@@ -7,7 +7,7 @@ import pytest
 
 try:
     from src.compiler.gemini_client import GeminiCompilerClient
-    from src.config import PROJECT_ROOT, PROMPTS_DIR
+    from src.config import PROJECT_ROOT
 except ImportError:
     # If standard import fails, try relative or setup helpers
     # Ideally pytest handles this, but for robustness:

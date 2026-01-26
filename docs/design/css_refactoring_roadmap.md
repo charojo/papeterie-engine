@@ -67,7 +67,8 @@ The current CSS architecture suffers from fragmentation, leading to "oddities" a
 
 - [x] **Remove duplicates**: Deduplicated redundant definitions like `.h-screen`, `.h-12`, `.h-14`.
 - [x] **Consolidate sizing**: Unified `.w-20` and `.w-28` into a single scale.
-- [ ] **Standardize naming**: Decide on Numeric (`.p-1`) vs Semantic (`.p-sm`) for the entire project.
+- [x] **Standardize naming**: Decide on Numeric (`.p-1`) vs Semantic (`.p-sm`) for the entire project. (Numeric via Tailwind is the winner).
+- [x] **Audit for unused legacy classes**: Audit performed (v0.0.5) identifying 126 classes for removal.
 - [ ] **Add lint rule**: Consider `stylelint` rule to prevent future duplicates.
 
 ### Phase 7: Modern CSS Architecture
@@ -77,6 +78,7 @@ The current CSS architecture suffers from fragmentation, leading to "oddities" a
 
 - [x] **Add `@layer` structure**: Added layer declaration (reset, tokens, base, components, utilities).
 - [x] **Use `:where()` for low-specificity defaults**: Implemented in Phase 5 for `.btn` base styles.
+- [x] **Migration to Tailwind v4 Syntax**: Updated `index.css` to use `@import "tailwindcss";` instead of `@tailwind` directives.
 - [ ] **Consider CSS nesting**: Native nesting now supported in major browsers.
 
 ### Phase 8: Responsive Utilities
@@ -109,9 +111,9 @@ The current CSS architecture suffers from fragmentation, leading to "oddities" a
 
 | Metric | Baseline | Current | Target |
 |--------|----------|---------|--------|
-| Total CSS lines | 2,100 | 2,050 | <2,500 |
+| Total CSS lines | 2,100 | ~1,900 | <2,500 |
 | `!important` uses | 7 | 7 | <5 |
-| Component CSS files | 9 | 9 | <6 |
+| Component CSS files | 9 | 8 | <6 |
 | Duplicate utility defs | ~20 | 0 | 0 |
 | Inline styles (highest) | TimelineEditor: 13 | TimelineEditor: 10 | <8 |
 

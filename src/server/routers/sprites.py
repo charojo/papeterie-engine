@@ -94,7 +94,7 @@ async def list_sprites(
 
     sprites = []
 
-    logger.info(f"Scanning sprites in {sprites_dir}")
+    logger.debug(f"Scanning sprites in {sprites_dir}")
     if not sprites_dir.exists():
         return sprites
 
@@ -146,7 +146,7 @@ async def list_sprites(
                 )
             )
 
-    logger.info(f"Found {len(sprites)} sprites")
+    logger.debug(f"Found {len(sprites)} sprites")
     return sprites
 
 
@@ -217,7 +217,7 @@ async def list_global_sprites(
                             )
                         )
 
-    logger.info(f"Found {len(all_sprites)} global sprites/images")
+    logger.debug(f"Found {len(all_sprites)} global sprites/images")
     return all_sprites
 
 

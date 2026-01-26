@@ -134,13 +134,13 @@ def test_e2e_playwright(ensure_servers_running):
 
     if e2e_scope == "smoke":
         print("Running E2E Smoke Tests...")
-        base_cmd.extend(["smoke_test", "--reporter=list", "--workers=1"])
+        base_cmd.extend(["smoke_test", "--reporter=./table-reporter.js", "--workers=1"])
     else:
         print("Running Full E2E Suite...")
         if os.environ.get("E2E_SKIP_SMOKE") == "true":
             print("Skipping Smoke Tests (@smoke)...")
             base_cmd.extend(["--grep-invert", "@smoke"])
-        base_cmd.extend(["--reporter=list", "--workers=1"])
+        base_cmd.extend(["--reporter=./table-reporter.js", "--workers=1"])
 
     if e2e_filter:
         target_filter = e2e_filter

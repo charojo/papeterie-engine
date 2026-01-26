@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { Button } from './Button';
-import { Icon } from './Icon';
+import { Button } from '../ui/layout/Button';
+import { Icon } from '../ui/typography/Icon';
 
 export const StandardViewLayout = ({
     title,

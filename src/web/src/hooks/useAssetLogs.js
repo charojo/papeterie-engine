@@ -38,7 +38,7 @@ export function useAssetLogs(type, assetName, isPolling = false, onPollRefresh =
                 if (onPollRefresh && type === 'scene') {
                     onPollRefresh();
                 }
-            }, 1000);
+            }, 5000);
         }
 
         return () => clearInterval(interval);

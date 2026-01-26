@@ -3,17 +3,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import App from './App';
 
 // Mock child components
-vi.mock('./components/SceneDetailView', () => ({
+vi.mock('./features/library/components/SceneDetailView', () => ({
     SceneDetailView: ({ asset }) => (
         <div data-testid="detail-view-scene">{asset.name}</div>
     )
 }));
 
-vi.mock('./components/Icon', () => ({
+vi.mock('./ui/typography/Icon', () => ({
     Icon: ({ name }) => <span data-testid={`icon-${name}`}>{name}</span>
 }));
 
-vi.mock('./components/SceneSelectionDialog', () => ({
+vi.mock('./features/library/components/SceneSelectionDialog', () => ({
     SceneSelectionDialog: ({ onSelect, onCreate }) => (
         <div data-testid="scene-selection-dialog">
             <button onClick={() => onSelect({ name: 'castle' })}>Select castle</button>
@@ -108,6 +108,11 @@ describe('App Component', () => {
 
         expect(screen.getByTestId('detail-view-scene')).toBeInTheDocument();
         expect(screen.getByTestId('detail-view-scene')).toHaveTextContent('castle');
+
+        // Flush useEffect promises (fetchData triggered by dependency change)
+        await act(async () => {
+            await new Promise(resolve => setTimeout(resolve, 0));
+        });
     });
 
     it('navigates to create view when New Scene is clicked in dialog', async () => {
@@ -124,5 +129,10 @@ describe('App Component', () => {
 
         expect(screen.getAllByText('Upload Scene')[0]).toBeInTheDocument();
         expect(screen.getAllByText('Generate Scene')[0]).toBeInTheDocument();
+
+        // Flush useEffect promises
+        await act(async () => {
+            await new Promise(resolve => setTimeout(resolve, 0));
+        });
     });
 });

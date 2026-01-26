@@ -52,6 +52,7 @@ dev = [
     "ruff>=0.1.0",
     "sqlite-web>=0.4.0",
     "pytest-timeout>=2.4.0",
+    "pip-licenses>=5.0.0",
 ]
 
 [tool.ruff]

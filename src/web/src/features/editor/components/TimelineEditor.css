@@ -1,0 +1,208 @@
+/* TimelineEditor.css */
+
+.timeline-editor {
+    /* Main container settings are handled by utility classes in JSX, 
+       but we ensure isolation here */
+    position: relative;
+    isolation: isolate;
+}
+
+/* --- Ruler --- */
+.timeline-ruler {
+    position: sticky;
+    top: 0;
+    z-index: 120;
+    height: 28px;
+    background-color: var(--color-bg-base);
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    user-select: none;
+}
+
+.timeline-header-gutter {
+    flex-shrink: 0;
+    height: 100%;
+    background-color: var(--color-bg-elevated);
+    border-right: 1px solid var(--color-border);
+    position: sticky;
+    left: 0;
+    z-index: 130;
+}
+
+.timeline-ruler-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    /* JS overrides this usually, but we set default */
+    right: 0;
+    bottom: 0;
+    overflow: visible;
+    /* Allow playhead to extend down */
+    pointer-events: none;
+    /* Let clicks pass through if needed, though ruler handles clicks */
+}
+
+/* Markers */
+.timeline-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--color-border-subtle);
+    pointer-events: none;
+    display: flex;
+    align-items: flex-start;
+}
+
+.timeline-marker-label {
+    font-size: 10px;
+    color: var(--color-text-muted);
+    margin-left: 4px;
+    margin-top: 2px;
+}
+
+.timeline-behavior-marker {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: help;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.marker-triangle {
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 8px solid var(--color-text-main);
+    /* Downward arrow, white-ish */
+    z-index: 150;
+}
+
+/* Playhead */
+.timeline-playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 100;
+    pointer-events: none;
+    transform: translateX(-50%);
+    /* Center on time */
+}
+
+.playhead-handle {
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid var(--color-primary);
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.playhead-line {
+    width: 2px;
+    background-color: var(--color-primary);
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    /* Extends down */
+    left: 50%;
+    transform: translateX(-50%);
+    height: 10000px;
+    /* Hacky but effective to cover lanes below */
+}
+
+/* --- Lanes --- */
+.timeline-lanes {
+    position: relative;
+    min-height: 100%;
+}
+
+.timeline-lane {
+    display: flex;
+    height: 32px;
+    border-bottom: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface);
+}
+
+.timeline-lane-header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-bg-elevated);
+    border-right: 1px solid var(--color-border);
+    font-size: 11px;
+    color: var(--color-text-muted);
+    user-select: none;
+    position: sticky;
+    left: 0;
+    z-index: 110;
+}
+
+.timeline-lane-content {
+    flex-grow: 1;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Timeline Items */
+.timeline-item {
+    position: absolute;
+    height: 24px;
+    top: 4px;
+    min-width: 24px;
+    /* Icon size + padding */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background-color: var(--color-surface-hover);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.1s;
+
+    /* Center the pivot for zoom if we were scaling width, but we just move left */
+}
+
+.timeline-item.base {
+    width: 24px;
+    overflow: hidden;
+    background-color: var(--color-primary-muted);
+    border-color: var(--color-primary);
+}
+
+.timeline-item.behavior {
+    width: 12px;
+    height: 12px;
+    top: 10px;
+    border-radius: 50%;
+    background-color: var(--color-secondary);
+    border: 2px solid var(--color-surface);
+}
+
+.timeline-item.selected {
+    box-shadow: 0 0 0 2px var(--color-focus);
+    z-index: 10;
+}
+
+.timeline-item.hidden {
+    opacity: 0.5;
+}
+
+.timeline-item:hover {
+    filter: brightness(1.1);
+}
+
+.item-icon {
+    pointer-events: none;
+    display: flex;
+}

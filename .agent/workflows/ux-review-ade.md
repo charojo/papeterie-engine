@@ -29,10 +29,17 @@ The UI must adapt to various screen sizes and user font settings.
 - **Text Contrast**: Normal text must maintain a 4.5:1 ratio against backgrounds (WCAG AA).
 - **Themes**: Verify that both light and dark variants (if applicable) respect the `--color-text-muted` contrast requirements.
 
-## 6. Summary Report
+## 6. Layout Safety (Interactive Areas)
+Verify that critical actions are safe to use.
+- **On-Screen**: Actions must never be pushed off-screen.
+- **Separation**: Critical actions (Search vs Cancel) must be separated by at least `8px`.
+- **Viewport**: No critical interactive element should be clipped.
+
+## 7. Summary Report
 Produce a brief report of findings:
 - [ ] All schema-generated inputs are labeled.
 - [ ] No semantic anti-patterns (`div onClick`) found.
 - [ ] Focus styles are visible and use design tokens.
 - [ ] Font sizes use `rem` for scaling.
 - [ ] Contrast standards pass via automated check.
+- [ ] Layout safety verified (no off-screen actions, clear separation).

@@ -766,7 +766,7 @@ class ParallaxLayer:
 
     def _draw_background(self, screen):
         if self.image:
-            screen_w, screen_h = screen.get_size()
+            screen_w, _ = screen.get_size()
             img_w = self.image.get_width()
 
             # Tile horizontally with 1px overlap to prevent gaps
@@ -985,7 +985,7 @@ class Theatre:
         # to see what the physics engine thinks is at the mouse X
         if self.layers and self.debug_target_layer_index < len(self.layers):
             sampled_layer = self.layers[self.debug_target_layer_index]
-            mx, my = pygame.mouse.get_pos()
+            mx, _ = pygame.mouse.get_pos()
             physics_y = sampled_layer.get_y_at_x(
                 screen_w, screen_h, self.scroll, mx, self.elapsed_time
             )
@@ -998,7 +998,7 @@ class Theatre:
             # Simple overlay when menu is closed
             if pygame.font.get_init():
                 sampled_layer = self.layers[self.debug_target_layer_index]
-                mx, my = pygame.mouse.get_pos()
+                mx, _ = pygame.mouse.get_pos()
                 physics_y = sampled_layer.get_y_at_x(
                     screen_w, screen_h, self.scroll, mx, self.elapsed_time
                 )

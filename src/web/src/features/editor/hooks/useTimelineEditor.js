@@ -1,0 +1,180 @@
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+
+
+
+export function useTimelineEditor({
+    layers,
+    selectedLayer,
+    selectedKeyframe,
+    onTimeChange,
+    forceScrollToSelection
+}) {
+    const [zoom, setZoom] = useState(20); // pixels per second
+    const containerRef = useRef(null);
+    const laneRefs = useRef({});
+    const skipScrollRef = useRef(false);
+    const lastScrolledSelectionRef = useRef(null);
+    const lastForceScrollRef = useRef(0);
+
+    const HEADER_WIDTH = 30;
+
+    const { sortedZDepths, lanes } = useMemo(() => {
+        const laneMap = {};
+        const zSet = new Set();
+
+        layers.forEach(sprite => {
+            const initialLocationIndex = (sprite.behaviors || []).findIndex(b => b.type === 'location' && b.time_offset === undefined);
+            let rawBaseZ = sprite.z_depth;
+            if (rawBaseZ === undefined && initialLocationIndex !== -1 && sprite.behaviors) {
+                const firstZBehavior = sprite.behaviors[initialLocationIndex];
+                if (firstZBehavior && firstZBehavior.z_depth !== undefined) rawBaseZ = firstZBehavior.z_depth;
+            }
+            const baseZ = Number(rawBaseZ ?? 0);
+            zSet.add(baseZ);
+            if (!laneMap[baseZ]) laneMap[baseZ] = [];
+
+            laneMap[baseZ].push({
+                type: 'base',
+                time: 0,
+                sprite: sprite,
+                behaviorIndex: initialLocationIndex !== -1 ? initialLocationIndex : null,
+                key: `${sprite.sprite_name || 'sprite'}-base`
+            });
+
+            if (sprite.behaviors) {
+                sprite.behaviors.forEach((b, idx) => {
+                    if (b.time_offset === undefined) return;
+                    const z = Number(b.z_depth ?? baseZ);
+                    zSet.add(z);
+                    if (!laneMap[z]) laneMap[z] = [];
+                    laneMap[z].push({
+                        type: 'behavior',
+                        time: b.time_offset,
+                        sprite: sprite,
+                        behaviorIndex: idx,
+                        key: `${sprite.sprite_name || 'sprite'}-b${idx}`
+                    });
+                });
+            }
+        });
+
+        const sortedZ = Array.from(zSet).sort((a, b) => b - a);
+        return { sortedZDepths: sortedZ, lanes: laneMap };
+    }, [layers]);
+
+    const behaviorTimeOffsets = useMemo(() => {
+        const offsets = new Set();
+        Object.values(lanes).forEach(items => {
+            items.forEach(item => {
+                if (item.type === 'behavior') offsets.add(item.time);
+            });
+        });
+        return Array.from(offsets).sort((a, b) => a - b);
+    }, [lanes]);
+
+    const handleScrollIntoView = useCallback(() => {
+        if (!selectedLayer && !selectedKeyframe) return;
+        if (skipScrollRef.current) {
+            skipScrollRef.current = false;
+            return;
+        }
+
+        const selectionKey = selectedKeyframe ? `${selectedKeyframe.spriteName}-${selectedKeyframe.behaviorIndex}-${selectedKeyframe.time}` : `${selectedLayer}-base-0`;
+        const forceUpdate = forceScrollToSelection !== lastForceScrollRef.current;
+
+        if (selectionKey === lastScrolledSelectionRef.current && !forceUpdate) return;
+
+        lastForceScrollRef.current = forceScrollToSelection;
+        lastScrolledSelectionRef.current = selectionKey;
+
+        requestAnimationFrame(() => {
+            if (!containerRef.current) return;
+            let targetZ = null;
+            let targetTime = 0;
+
+            if (selectedKeyframe) {
+                const sprite = layers.find(l => l.sprite_name === selectedKeyframe.spriteName);
+                if (sprite && sprite.behaviors && selectedKeyframe.behaviorIndex !== null) {
+                    const b = sprite.behaviors[selectedKeyframe.behaviorIndex];
+                    targetZ = b.z_depth !== undefined ? b.z_depth : (sprite.z_depth || 0);
+                    targetTime = selectedKeyframe.time;
+                }
+            } else if (selectedLayer) {
+                const sprite = layers.find(l => l.sprite_name === selectedLayer);
+                if (sprite) targetZ = sprite.z_depth || 0;
+            }
+
+            if (targetZ !== null && laneRefs.current[targetZ]) {
+                const el = laneRefs.current[targetZ];
+                const container = containerRef.current;
+                const rect = el.getBoundingClientRect();
+                const crect = container.getBoundingClientRect();
+                const scrollLeft = container.scrollLeft;
+                const scrollTop = container.scrollTop;
+
+                const targetX = targetTime * zoom + HEADER_WIDTH;
+                const visibleWidth = crect.width - HEADER_WIDTH;
+
+                // Simplified scroll logic
+                if (rect.top < crect.top + 24 || rect.bottom > crect.bottom) {
+                    container.scrollTop = scrollTop + (rect.top - crect.top - 50);
+                }
+                if (targetX < scrollLeft + HEADER_WIDTH + 50 || targetX > scrollLeft + crect.width - 50) {
+                    container.scrollLeft = targetX - (visibleWidth / 2);
+                }
+            }
+        });
+    }, [selectedLayer, selectedKeyframe, layers, zoom, forceScrollToSelection]);
+
+    useEffect(() => {
+        handleScrollIntoView();
+    }, [handleScrollIntoView]);
+
+    const handleWheel = useCallback((e) => {
+        if (e.ctrlKey || e.metaKey) {
+            // e.preventDefault() in React constraint: 
+            // React onWheel is passive by default? No.
+            // But we can try.
+            // Actually, for zooming preventDefault is good to stop browser zoom.
+            // React synthetic event preventDefault works.
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? -2 : 2;
+            setZoom(prev => {
+                const next = prev + delta;
+                return Math.max(5, Math.min(100, next));
+            });
+        }
+    }, [setZoom]);
+
+
+
+    const handleTimelineClick = useCallback((e) => {
+        if (!containerRef.current) return;
+        const rect = containerRef.current.getBoundingClientRect();
+        const x = e.clientX - rect.left + containerRef.current.scrollLeft - HEADER_WIDTH;
+        const time = Math.max(0, x / zoom);
+        onTimeChange(time);
+    }, [zoom, onTimeChange]);
+
+    const [contextMenu, setContextMenu] = useState(null);
+
+    const handleContextMenu = useCallback((e, item) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setContextMenu({
+            x: e.clientX,
+            y: e.clientY,
+            item
+        });
+    }, []);
+
+    const closeContextMenu = useCallback(() => {
+        setContextMenu(null);
+    }, []);
+
+    return {
+        zoom, setZoom, containerRef, laneRefs, sortedZDepths, lanes, behaviorTimeOffsets,
+        handleTimelineClick, skipScrollRef, HEADER_WIDTH,
+        contextMenu, setContextMenu, handleContextMenu, closeContextMenu, handleWheel
+    };
+}

@@ -124,7 +124,7 @@ def test_edit_image_with_system_instruction(mock_image_open, gemini_client):
 
     result = gemini_client.edit_image("dummy.png", "edit prompt", system_instruction="system")
     assert result == b"edited_data"
-    args, kwargs = gemini_client.client.models.generate_content.call_args
+    _, kwargs = gemini_client.client.models.generate_content.call_args
     assert kwargs["contents"][0] == "system\n\nTask: edit prompt"
 
 

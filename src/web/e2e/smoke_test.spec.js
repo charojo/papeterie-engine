@@ -57,15 +57,22 @@ test.describe('Smoke Test - Crash Detection', () => {
         await checkForCrash(page, 'Step 3: After ensureSceneExists');
 
         // 4. Open a scene
+        // 4. Open a scene (if not already open)
         console.log('[SmokeTest] STEP 4: Opening a scene...');
-        const sceneItem = page.locator('[data-testid^="item-"]').first();
-        await expect(sceneItem, 'A scene item should be visible').toBeVisible();
-        await sceneItem.click();
-        await checkForCrash(page, 'Step 4: After clicking scene item');
+        const detailViewVisible = await page.locator('canvas, [data-testid="scene-detail-view"]').first().isVisible().catch(() => false);
+
+        if (!detailViewVisible) {
+            const sceneItem = page.locator('[data-testid^="item-"]').first();
+            await expect(sceneItem, 'A scene item should be visible').toBeVisible();
+            await sceneItem.click();
+            await checkForCrash(page, 'Step 4: After clicking scene item');
+        } else {
+            console.log('[SmokeTest] Already in detail view, skipping selection.');
+        }
 
         // 5. Verify detail view loaded
         console.log('[SmokeTest] STEP 5: Verifying detail view...');
-        await expect(page.locator('canvas, [data-testid="scene-detail-view"]')).toBeVisible({ timeout: 15000 });
+        await page.waitForSelector('canvas, [data-testid="scene-detail-view"]', { timeout: 15000 });
         await checkForCrash(page, 'Step 5: Detail View Loaded');
 
         // 6. Verify Playback

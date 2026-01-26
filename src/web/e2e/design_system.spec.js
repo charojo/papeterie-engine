@@ -18,7 +18,8 @@ test.describe('Design System Integration', () => {
         await page.click('button[title="Settings"]');
 
         // 5. Click Design System
-        await page.click('button[title="View visual components and design standards"]');
+        // 5. Click Design System
+        await page.getByRole('menuitem', { name: /Design System/i }).click();
 
         // 6. Verify Design System header
         await expect(page.locator('h1')).toContainText('Papeterie Design System');

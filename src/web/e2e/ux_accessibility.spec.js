@@ -33,12 +33,6 @@ test.describe('UX Accessibility', () => {
     test.beforeEach(async ({ page }) => {
         await page.goto('/');
 
-        // Handle login if needed
-        const loginButton = page.getByRole('button', { name: 'Enter Local Theater' });
-        if (await loginButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-            await loginButton.click();
-        }
-
         // Ensure a scene exists for consistency tests
         await ensureSceneExists(page);
     });

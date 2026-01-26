@@ -41,7 +41,9 @@ export function useAssetController(type, asset, refresh, onDelete, updateAssetLo
     } = useOptimization(type, asset, refresh);
 
     // Use extracted hook for log fetching and polling
-    const logs = useAssetLogs(type, asset.name, isOptimizing, type === 'scene' ? refresh : null);
+    // Only poll if explicitly optimizing
+    const shouldPoll = isOptimizing;
+    const logs = useAssetLogs(type, asset.name, shouldPoll, type === 'scene' ? refresh : null);
 
     // Initialization & Reset
     useEffect(() => {

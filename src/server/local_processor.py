@@ -253,9 +253,7 @@ class LocalImageProcessor:
         _, binary_mask = cv2.threshold(mask_np, 127, 255, cv2.THRESH_BINARY)
 
         # Step 2: Find connected components
-        num_labels, labels, stats, centroids = cv2.connectedComponentsWithStats(
-            binary_mask, connectivity=8
-        )
+        num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(binary_mask, connectivity=8)
 
         detected_sprites: List[Dict] = []
 

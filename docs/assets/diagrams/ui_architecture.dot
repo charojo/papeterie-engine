@@ -1,0 +1,61 @@
+digraph UIArchitecture {
+    node [shape=box, style=filled, fillcolor=white, fontname="Helvetica"];
+    edge [color="#666666"];
+    bgcolor="transparent";
+    rankdir=TB;
+
+    App [label="App.jsx", fillcolor="#E3F2FD"]
+    TopBar [label="TopBar", fillcolor="#F5F5F5"]
+    Login [label="LoginView", fillcolor="#F5F5F5"]
+    Selection [label="SceneSelectionDialog", fillcolor="#F5F5F5"]
+    Create [label="CreateView", fillcolor="#F5F5F5"]
+    Review [label="SpriteReviewStep", fillcolor="#F5F5F5"]
+    Editor [label="SceneDetailView", fillcolor="#E3F2FD"]
+
+    Settings [label="SettingsMenu", fillcolor="#FFF3E0"]
+    DS [label="DesignSystemView", fillcolor="#FFF3E0"]
+    Lic [label="LicensesView", fillcolor="#FFF3E0"]
+    KM [label="KeymapView", fillcolor="#FFF3E0"]
+
+    Layout [label="AssetDetailLayout", fillcolor="#F1F8E9"]
+    Main [label="SceneMainContent", fillcolor="#F1F8E9"]
+    Sidebar [label="SceneConfigPanel", fillcolor="#F1F8E9"]
+
+    Stage [label="TheatreStage", fillcolor="#FFFDE7"]
+    Timeline [label="TimelineEditor", fillcolor="#FFFDE7"]
+
+    Controls [label="StageControls", fillcolor="#FAFAFA"]
+    Overlays [label="StageOverlays", fillcolor="#FAFAFA"]
+    Export [label="ExportDialog", fillcolor="#FAFAFA"]
+
+    List [label="SpriteListEditor", fillcolor="#FAFAFA"]
+    Props [label="PropertyInspector", fillcolor="#FAFAFA"]
+    Config [label="SmartConfigViewer", fillcolor="#FAFAFA"]
+
+    App -> TopBar
+    App -> Login
+    App -> Selection
+    App -> Create
+    App -> Review
+    App -> Editor
+
+    TopBar -> Settings
+    Settings -> DS
+    Settings -> Lic
+    Settings -> KM
+
+    Editor -> Layout
+    Layout -> Main
+    Layout -> Sidebar
+
+    Main -> Stage
+    Main -> Timeline
+
+    Stage -> Controls
+    Stage -> Overlays
+    Stage -> Export
+
+    Sidebar -> List
+    Sidebar -> Props
+    Sidebar -> Config
+}
