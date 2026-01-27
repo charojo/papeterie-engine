@@ -77,6 +77,11 @@ Derived from `docs/design/regression_analysis_report.md` (Dated 2026-01-13).
 | **FIXED 29** | UI/UX | **Timeline Resize**: Added double-click to minimize timeline functionality (Issue 8). | [FIXED] |
 | **FIXED 30** | UI/UX | **Consistent BG**: Unified settings view background with main app `bg-base` (Issue 9). | [FIXED] |
 | **FIXED 31** | UI/UX | **Multi-Column Grid**: Updated license view to use multi-column responsive grid (Issue 10). | [FIXED] |
+| **FIXED 32** | Backend | **`list_scenes` Optimization**: Deduplicated `used_sprites` while preserving order in `crud.py`. | [FIXED] |
+| **FIXED 33** | UI/UX | **Timeline Refinement**: Added 3px drag threshold to prevent accidental keyframe moves. | [FIXED] |
+| **FIXED 34** | UI/UX | **Icon Robustness**: Implemented fallback with console warning for missing icons. | [FIXED] |
+| **FIXED 35** | Quality | **E2E Filter**: Escaped regex characters in test filter for reliable selection. | [FIXED] |
+| **FIXED 36** | Code Quality | **Component Extraction**: Refactored `TimelineLane` to use `LayerPickerPopup`. | [FIXED] |
 
 ---
 

@@ -20,10 +20,15 @@ const TokenInfo = ({ title, variable, value, children, position = 'top' }) => {
         right: 'left-full top-1/2 -translate-y-1/2 ml-2'
     };
 
+    const copyToClipboard = () => {
+        navigator.clipboard.writeText(variable);
+        // Simple visual feedback could be added here if needed
+    };
+
     return (
         <div className="group relative">
             {children}
-            <div className={`absolute ${positionClasses[position]} w-max p-2.5 bg-surface border border-border rounded-md shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all pointer-events-none z-50`}>
+            <div className={`absolute ${positionClasses[position]} w-max p-2.5 bg-surface border border-border rounded-md shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all pointer-events-none group-hover:pointer-events-auto z-50`}>
                 <div className="flex flex-col gap-1 text-[11px] font-mono whitespace-nowrap">
                     <div className="flex items-center justify-between gap-4 mb-0.5">
                         <span className="text-primary font-bold uppercase tracking-widest text-[9px]">{title}</span>
@@ -34,7 +39,13 @@ const TokenInfo = ({ title, variable, value, children, position = 'top' }) => {
                             </div>
                         )}
                     </div>
-                    <span className="text-main bg-elevated/50 px-1.5 py-0.5 rounded border border-border/50">{variable}</span>
+                    <button
+                        onClick={copyToClipboard}
+                        className="text-left text-main bg-elevated/50 px-1.5 py-0.5 rounded border border-border/50 hover:bg-primary-subtle hover:border-primary/50 transition-colors cursor-pointer"
+                        title="Click to copy variable"
+                    >
+                        {variable}
+                    </button>
                 </div>
             </div>
         </div>
@@ -160,128 +171,123 @@ export const DesignSystemView = ({ onBack }) => {
                     </div>
                 </section>
 
-                {/* Colors Section */}
+                {/* Core Tokens Section */}
                 <section className="flex flex-col gap-6">
-                    <h2 className="text-lg font-semibold border-l-4 border-primary pl-4">Theme Palette</h2>
+                    <h2 className="text-lg font-semibold border-l-4 border-primary pl-4">Core Tokens</h2>
+                    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                        <TokenInfo title="Primary" variable="var(--color-primary)">
+                            <div className="h-12 rounded bg-primary border border-border flex items-center justify-center">
+                                <span className="text-[10px] font-bold text-on-primary">PRIMARY</span>
+                            </div>
+                        </TokenInfo>
+                        <TokenInfo title="Selection" variable="var(--color-selection-accent)">
+                            <div className="h-12 rounded bg-selection-accent border border-border flex items-center justify-center">
+                                <span className="text-[10px] font-bold text-black">SELECT</span>
+                            </div>
+                        </TokenInfo>
+                        <TokenInfo title="Error" variable="var(--color-danger)">
+                            <div className="h-12 rounded bg-error border border-border flex items-center justify-center">
+                                <span className="text-[10px] font-bold text-white">ERROR</span>
+                            </div>
+                        </TokenInfo>
+                        <TokenInfo title="Base BG" variable="var(--color-bg-base)">
+                            <div className="h-12 rounded bg-base border border-border flex items-center justify-center">
+                                <span className="text-[10px] font-bold">BASE</span>
+                            </div>
+                        </TokenInfo>
+                        <TokenInfo title="Surface BG" variable="var(--color-bg-surface)">
+                            <div className="h-12 rounded bg-surface border border-border flex items-center justify-center">
+                                <span className="text-[10px] font-bold">SURFACE</span>
+                            </div>
+                        </TokenInfo>
+                        <TokenInfo title="Elevated BG" variable="var(--color-bg-elevated)">
+                            <div className="h-12 rounded bg-elevated border border-border flex items-center justify-center">
+                                <span className="text-[10px] font-bold">ELEVATED</span>
+                            </div>
+                        </TokenInfo>
+                    </div>
+                </section>
 
-                    <div className="flex flex-col gap-8">
-                        {/* Brand & Accent */}
-                        <div>
-                            <h3 className="text-sm uppercase tracking-wider text-subtle mb-4">Core & Accents</h3>
-                            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                                <TokenInfo
-                                    title="Brand Core"
-                                    variable="var(--color-primary)"
-                                    value="#6b8aae"
-                                >
-                                    <div className="h-20 rounded-lg border border-border flex flex-col items-center justify-center bg-primary text-on-primary hover:scale-[1.02] transition-transform cursor-help">
-                                        <span className="text-xs font-bold">Primary</span>
-                                    </div>
-                                </TokenInfo>
-                                <TokenInfo
-                                    title="Active Selection"
-                                    variable="var(--color-selection-accent)"
-                                    value="#00ffff"
-                                >
-                                    <div className="h-20 rounded-lg border border-border flex flex-col items-center justify-center bg-selection-accent text-main hover:scale-[1.02] transition-transform cursor-help">
-                                        <span className="text-xs font-bold">Selection</span>
-                                    </div>
-                                </TokenInfo>
-                                <TokenInfo
-                                    title="Danger/Error"
-                                    variable="var(--color-danger)"
-                                    value="#ef4444"
-                                >
-                                    <div className="h-20 rounded-lg border border-border flex flex-col items-center justify-center bg-error text-white hover:scale-[1.02] transition-transform cursor-help">
-                                        <span className="text-xs font-bold">Error</span>
-                                    </div>
-                                </TokenInfo>
+                {/* Contrast Matrix Section */}
+                <section className="flex flex-col gap-6">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-lg font-semibold border-l-4 border-primary pl-4">Contrast Matrix</h2>
+                        <span className="text-xs text-subtle">Check readability across background tokens</span>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                        <table className="w-full border-collapse border border-border bg-surface rounded-lg overflow-hidden">
+                            <thead>
+                                <tr className="bg-elevated/50">
+                                    <th className="p-3 text-left text-xs font-mono border-b border-border">BG \ Text</th>
+                                    {['Main', 'Muted', 'Subtle', 'Primary'].map(t => (
+                                        <th key={t} className="p-3 text-left text-xs font-mono border-b border-border">{t}</th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {[
+                                    { label: 'Base', class: 'bg-base' },
+                                    { label: 'Surface', class: 'bg-surface' },
+                                    { label: 'Elevated', class: 'bg-elevated' },
+                                    { label: 'Glass', class: 'bg-surface/70 backdrop-blur-md' }
+                                ].map(bg => (
+                                    <tr key={bg.label}>
+                                        <td className="p-3 text-xs font-bold border-b border-r border-border bg-elevated/20">{bg.label}</td>
+                                        <td className={`p-4 border-b border-border ${bg.class}`}>
+                                            <span className="text-main">Readable Content</span>
+                                        </td>
+                                        <td className={`p-4 border-b border-border ${bg.class}`}>
+                                            <span className="text-muted">Secondary Metadata</span>
+                                        </td>
+                                        <td className={`p-4 border-b border-border ${bg.class}`}>
+                                            <span className="text-subtle">Subtle Details</span>
+                                        </td>
+                                        <td className={`p-4 border-b border-border ${bg.class}`}>
+                                            <span className="text-primary font-semibold">Primary Accent</span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                {/* Selection & States Section */}
+                <section className="flex flex-col gap-6">
+                    <h2 className="text-lg font-semibold border-l-4 border-primary pl-4">Selection & Interactive States</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {/* Selected Card */}
+                        <div className="flex flex-col gap-3 p-5 bg-surface rounded-lg border border-border">
+                            <h3 className="text-sm uppercase tracking-wider text-subtle mb-2">Interactive Cards</h3>
+                            <div className="flex gap-4">
+                                <div className="card-interactive selected p-4 flex-1 flex flex-col gap-2">
+                                    <span className="text-xs font-bold text-primary">SELECTED</span>
+                                    <Heading variant="h3">Active Card</Heading>
+                                    <Text variant="sm">Uses --color-selection-accent and shadow-glow.</Text>
+                                </div>
+                                <div className="card-interactive p-4 flex-1 flex flex-col gap-2">
+                                    <span className="text-xs font-bold text-subtle">DEFAULT</span>
+                                    <Heading variant="h3">Normal Card</Heading>
+                                    <Text variant="sm">Standard border and background.</Text>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Backgrounds */}
-                        <div>
-                            <h3 className="text-sm uppercase tracking-wider text-subtle mb-4">Backgrounds</h3>
-                            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                                <TokenInfo
-                                    title="Base Background"
-                                    variable="var(--color-bg-base)"
-                                    value="#0f172a"
-                                >
-                                    <div className="h-20 rounded-lg border border-border flex flex-col items-center justify-center bg-base text-main hover:scale-[1.02] transition-transform cursor-help">
-                                        <span className="text-xs font-bold">Base</span>
-                                    </div>
-                                </TokenInfo>
-                                <TokenInfo
-                                    title="UI Surface"
-                                    variable="var(--color-bg-surface)"
-                                    value="#1e293b"
-                                >
-                                    <div className="h-20 rounded-lg border border-border flex flex-col items-center justify-center bg-surface text-main hover:scale-[1.02] transition-transform cursor-help">
-                                        <span className="text-xs font-bold">Surface</span>
-                                    </div>
-                                </TokenInfo>
-                                <TokenInfo
-                                    title="Raised Element"
-                                    variable="var(--color-bg-elevated)"
-                                    value="#334155"
-                                >
-                                    <div className="h-20 rounded-lg border border-border flex flex-col items-center justify-center bg-elevated text-main hover:scale-[1.02] transition-transform cursor-help">
-                                        <span className="text-xs font-bold">Elevated</span>
-                                    </div>
-                                </TokenInfo>
-                                <TokenInfo
-                                    title="Glass Effect"
-                                    variable="var(--color-bg-surface-glass)"
-                                    value="RGBA(30, 41, 59, 0.7)"
-                                >
-                                    <div className="h-20 rounded-lg border border-border flex flex-col items-center justify-center bg-surface/70 backdrop-blur-md text-main hover:scale-[1.02] transition-transform cursor-help">
-                                        <span className="text-xs font-bold">Glass</span>
-                                    </div>
-                                </TokenInfo>
-                            </div>
-                        </div>
-
-                        {/* Text Tokens */}
-                        <div>
-                            <h3 className="text-sm uppercase tracking-wider text-subtle mb-4">Content Typography</h3>
-                            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                                <TokenInfo
-                                    title="Main Text"
-                                    variable="var(--color-text-main)"
-                                    value="#f8fafc"
-                                >
-                                    <div className="h-20 rounded-lg border border-border flex flex-col items-center justify-center bg-surface text-main hover:scale-[1.02] transition-transform cursor-help">
-                                        <span className="text-xs font-bold">Main</span>
-                                    </div>
-                                </TokenInfo>
-                                <TokenInfo
-                                    title="Muted Content"
-                                    variable="var(--color-text-muted)"
-                                    value="#a8b8c8"
-                                >
-                                    <div className="h-20 rounded-lg border border-border flex flex-col items-center justify-center bg-surface text-muted hover:scale-[1.02] transition-transform cursor-help">
-                                        <span className="text-xs font-bold">Muted</span>
-                                    </div>
-                                </TokenInfo>
-                                <TokenInfo
-                                    title="Subtle Detail"
-                                    variable="var(--color-text-subtle)"
-                                    value="#64748b"
-                                >
-                                    <div className="h-20 rounded-lg border border-border flex flex-col items-center justify-center bg-surface text-subtle hover:scale-[1.02] transition-transform cursor-help">
-                                        <span className="text-xs font-bold">Subtle</span>
-                                    </div>
-                                </TokenInfo>
-                                <TokenInfo
-                                    title="Contrast Text"
-                                    variable="var(--color-text-on-primary)"
-                                    value="#ffffff"
-                                >
-                                    <div className="h-20 rounded-lg border border-border flex flex-col items-center justify-center bg-primary text-on-primary hover:scale-[1.02] transition-transform cursor-help">
-                                        <span className="text-xs font-bold">On Primary</span>
-                                    </div>
-                                </TokenInfo>
+                        {/* List Selection */}
+                        <div className="flex flex-col gap-3 p-5 bg-surface rounded-lg border border-border">
+                            <h3 className="text-sm uppercase tracking-wider text-subtle mb-2">List Selection</h3>
+                            <div className="flex flex-col border border-border rounded overflow-hidden">
+                                <div className="p-3 bg-primary-subtle border-l-4 border-primary flex justify-between items-center">
+                                    <span className="text-sm font-medium">Selected Item (Subtle)</span>
+                                    <Icon name="visible" variant="tight" color="var(--color-primary)" />
+                                </div>
+                                <div className="p-3 hover:bg-elevated/50 transition-colors border-t border-border/50">
+                                    <span className="text-sm">Hovered Item</span>
+                                </div>
+                                <div className="p-3 border-t border-border/50">
+                                    <span className="text-sm text-muted">Normal Item</span>
+                                </div>
                             </div>
                         </div>
                     </div>

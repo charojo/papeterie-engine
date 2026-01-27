@@ -42,6 +42,7 @@ import {
     MousePointer,
     Clapperboard,
     ArrowRight,
+    ArrowLeft,
     LogIn,
     Keyboard,
     Info,
@@ -103,6 +104,7 @@ const icons = {
     user: User,
     spinner: Loader2,
     layers: Layers,
+    back: ArrowLeft,
 };
 
 const VARIANTS = {
@@ -111,6 +113,9 @@ const VARIANTS = {
 };
 
 export const Icon = ({ name, size, variant = 'tight', className, ...props }) => {
+    if (!icons[name]) {
+        console.warn(`[Icon] Unknown icon name requested: "${name}". Falling back to "image".`);
+    }
     const LucideIcon = icons[name] || icons.image;
     // Prefer explicit size if provided (backwards compat), otherwise use variant
     const finalSize = size || VARIANTS[variant] || VARIANTS.tight;

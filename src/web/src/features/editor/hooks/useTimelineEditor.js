@@ -24,7 +24,11 @@ export function useTimelineEditor({
         const zSet = new Set();
 
         layers.forEach(sprite => {
-            const initialLocationIndex = (sprite.behaviors || []).findIndex(b => b.type === 'location' && b.time_offset === undefined);
+            // Consolidation: Find behavior at T=0 (either undefined or explicit 0) to serve as the 'base' item
+            const initialLocationIndex = (sprite.behaviors || []).findIndex(b =>
+                b.type === 'location' && (b.time_offset === undefined || b.time_offset === 0)
+            );
+
             let rawBaseZ = sprite.z_depth;
             if (rawBaseZ === undefined && initialLocationIndex !== -1 && sprite.behaviors) {
                 const firstZBehavior = sprite.behaviors[initialLocationIndex];
@@ -37,6 +41,7 @@ export function useTimelineEditor({
             laneMap[baseZ].push({
                 type: 'base',
                 time: 0,
+                z: baseZ,
                 sprite: sprite,
                 behaviorIndex: initialLocationIndex !== -1 ? initialLocationIndex : null,
                 key: `${sprite.sprite_name || 'sprite'}-base`
@@ -44,16 +49,20 @@ export function useTimelineEditor({
 
             if (sprite.behaviors) {
                 sprite.behaviors.forEach((b, idx) => {
-                    if (b.time_offset === undefined) return;
+                    // Skip the initial location behavior as it's represented by the 'base' item
+                    if (idx === initialLocationIndex) return;
+
+                    const time = b.time_offset ?? 0;
                     const z = Number(b.z_depth ?? baseZ);
                     zSet.add(z);
                     if (!laneMap[z]) laneMap[z] = [];
                     laneMap[z].push({
                         type: 'behavior',
-                        time: b.time_offset,
+                        time,
+                        z,
                         sprite: sprite,
                         behaviorIndex: idx,
-                        key: `${sprite.sprite_name || 'sprite'}-b${idx}`
+                        key: `${sprite.sprite_name || 'sprite'}-b${idx}${time}` // Added time to key to prevent overlap issues
                     });
                 });
             }

@@ -3,6 +3,7 @@ import { TimelineRuler } from './TimelineRuler';
 import { TimelineLane } from './TimelineLane';
 import { TimelineControls } from './TimelineControls';
 import { Icon } from '../../../ui/typography/Icon';
+import { LayerPickerPopup } from './LayerPickerPopup';
 import { useTimelineEditor } from '../hooks/useTimelineEditor';
 import './TimelineEditor.css';
 
@@ -113,67 +114,42 @@ export function TimelineEditor({
 
                         {hoveredItems && (
                             <div
-                                className="timeline-overlap-popup absolute z-[500] bg-surface-elevated border border-border shadow-2xl rounded-lg p-1 animate-in fade-in slide-in-from-left-2 duration-150 flex flex-col"
+                                className="timeline-overlap-popup absolute z-[500] pointer-events-none"
                                 style={{
-                                    left: `${(hoveredItems.time * zoom) + hoveredItems.itemWidth + HEADER_WIDTH}px`,
-                                    top: '0',
-                                    bottom: '0',
-                                    height: 'auto',
-                                    maxHeight: '100%',
-                                    width: '180px',
-                                    marginTop: '0',
-                                    // Centering logic: we use top/bottom 0 but then inside we'll center the content
-                                    pointerEvents: 'none' // Let clicks pass if not on button
+                                    left: `${(hoveredItems.time * zoom) + (hoveredItems.itemWidth || 24) + HEADER_WIDTH}px`,
+                                    top: `${(hoveredItems.laneIndex * 34) + 17}px`,
+                                    transform: 'translateY(-50%)',
+                                    width: '240px',
                                 }}
                             >
-                                <div
-                                    className="flex flex-col bg-surface-elevated border border-border shadow-2xl rounded-lg p-1 pointer-events-auto"
+                                <LayerPickerPopup
+                                    title={`${hoveredItems.items.length} Overlapping items`}
+                                    items={hoveredItems.items.filter((item, _, self) => {
+                                        if (item.type !== 'base') return true;
+                                        // Hide base item if there's any behavior for the same sprite at this same time overlap
+                                        return !self.some(other =>
+                                            other.type === 'behavior' &&
+                                            other.sprite?.sprite_name === item.sprite?.sprite_name
+                                        );
+                                    })}
+                                    className="pointer-events-auto"
                                     style={{
-                                        position: 'absolute',
-                                        top: `${(hoveredItems.laneIndex * 34) + 17}px`,
-                                        transform: 'translateY(-50%)',
-                                        width: '100%',
-                                        maxHeight: '100%',
-                                        display: 'flex',
-                                        flexDirection: 'column'
+                                        width: '100%'
+                                    }}
+                                    isSelected={(item) => selectedKeyframe
+                                        ? (selectedKeyframe.spriteName === item.sprite.sprite_name && selectedKeyframe.behaviorIndex === item.behaviorIndex)
+                                        : (selectedLayer === item.sprite.sprite_name && item.type === 'base')
+                                    }
+                                    onSelect={(item) => {
+                                        if (item.type === 'base') {
+                                            onSelectLayer(item.sprite.sprite_name);
+                                        } else {
+                                            onKeyframeSelect(item.sprite.sprite_name, item.behaviorIndex, item.time);
+                                        }
                                     }}
                                     onMouseEnter={handlePopupMouseEnter}
                                     onMouseLeave={handleItemHoverEnd}
-                                >
-                                    <div className="text-[10px] uppercase tracking-wider text-muted font-bold mb-1 px-2 py-1 border-b border-border/50 bg-surface rounded-t">
-                                        {hoveredItems.items.length} Overlapping items
-                                    </div>
-                                    <div className="flex flex-col gap-0.5 overflow-y-auto custom-scrollbar">
-                                        {hoveredItems.items.map(item => {
-                                            const isSelected = selectedKeyframe
-                                                ? (selectedKeyframe.spriteName === item.sprite.sprite_name && selectedKeyframe.behaviorIndex === item.behaviorIndex)
-                                                : (selectedLayer === item.sprite.sprite_name && item.type === 'base');
-
-                                            return (
-                                                <button
-                                                    key={item.key}
-                                                    className={`flex items-center gap-2 px-2 py-1.5 text-xs rounded transition-colors w-full text-left
-                                                        ${isSelected ? 'bg-primary text-primary-contrast font-medium' : 'hover:bg-surface-hover text-text-main'}
-                                                    `}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        if (item.type === 'base') {
-                                                            onSelectLayer(item.sprite.sprite_name);
-                                                        } else {
-                                                            onKeyframeSelect(item.sprite.sprite_name, item.behaviorIndex, item.time);
-                                                        }
-                                                    }}
-                                                >
-                                                    <div className="w-4 h-4 flex-shrink-0 flex items-center justify-center">
-                                                        <Icon name={item.type === 'base' ? 'image' : 'behavior'} size={14} />
-                                                    </div>
-                                                    <span className="truncate flex-1">{item.sprite.sprite_name}</span>
-                                                    {item.type !== 'base' && <span className="text-[10px] opacity-60 ml-auto font-mono">[{item.behaviorIndex}]</span>}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
+                                />
                             </div>
                         )}
                     </div>
@@ -182,7 +158,7 @@ export function TimelineEditor({
 
             {contextMenu && (
                 <div
-                    className="fixed z-[9999] bg-surface-elevated border border-border shadow-xl rounded-lg py-1 min-w-[160px] animate-in fade-in zoom-in duration-200"
+                    className="fixed z-[9999] bg-surface border border-border shadow-xl rounded-lg py-1 min-w-[160px] opacity-100"
                     style={{ top: contextMenu.y, left: contextMenu.x }}
                     onMouseLeave={closeContextMenu}
                 >

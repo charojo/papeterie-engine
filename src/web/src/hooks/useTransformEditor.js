@@ -411,10 +411,8 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                 const updatedConfig = JSON.parse(JSON.stringify(asset.config));
                 const layer = (updatedConfig.layers || []).find(l => l.sprite_name === layerName);
 
-                if (!layer || !layer.behaviors || !layer.behaviors[behaviorIndex]) {
-                    toast.error(`Keyframe not found`);
-                    return;
-                }
+                const b = layer.behaviors[behaviorIndex];
+                if (Math.abs(b.time_offset - newTime) < 0.01) return; // No change
 
                 layer.behaviors[behaviorIndex].time_offset = parseFloat(newTime.toFixed(2));
                 layer.behaviors.sort((a, b) => (a.time_offset || 0) - (b.time_offset || 0));

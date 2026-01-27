@@ -18,7 +18,14 @@
     display: flex;
     align-items: center;
     user-select: none;
+    width: 100%;
 }
+
+.timeline-relative-container {
+    position: relative;
+    min-height: 100%;
+}
+
 
 .timeline-header-gutter {
     flex-shrink: 0;
@@ -163,8 +170,9 @@
 /* --- Lanes --- */
 .timeline-lanes {
     position: relative;
-    min-height: 100%;
+    min-height: calc(100% - 28px);
 }
+
 
 .timeline-lane {
     display: flex;

@@ -25,7 +25,19 @@ test.describe('Design System Integration', () => {
         await expect(page.locator('h1')).toContainText('Papeterie Design System');
 
         // 7. Verify Button categories
-        await expect(page.locator('h2')).toContainText(['Buttons', 'Iconography', 'Theme Palette', 'Typography Scaling', 'Form System']);
+        // 7. Verify main section headers are present
+        const expectedHeaders = [
+            'Buttons',
+            'Iconography',
+            'Core Tokens',
+            'Contrast Matrix',
+            'Selection & Interactive States',
+            'Typography Scaling',
+            'Form System'
+        ];
+        for (const header of expectedHeaders) {
+            await expect(page.locator('h2')).toContainText([header]);
+        }
 
         // 8. Capture Screenshot
         await page.screenshot({ path: 'test-results/design-system-verification.png', fullPage: true });

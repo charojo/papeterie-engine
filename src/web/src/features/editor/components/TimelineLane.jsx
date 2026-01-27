@@ -1,5 +1,6 @@
 import React from 'react';
 import { Icon } from '../../../ui/typography/Icon';
+import { LayerPickerPopup } from './LayerPickerPopup';
 
 export function TimelineLane({
     z,
@@ -40,17 +41,22 @@ export function TimelineLane({
     const handleItemMouseDown = (e, item) => {
         if (e.button !== 0) return; // Only left click
         e.stopPropagation();
-        e.preventDefault();
 
         const startX = e.clientX;
         const startY = e.clientY;
         const initialTime = item.time;
         const container = containerRef?.current;
-
+        let hasMoved = false;
 
         const handleMouseMove = (moveEvent) => {
             const dx = moveEvent.clientX - startX;
             const dy = moveEvent.clientY - startY;
+
+            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                hasMoved = true;
+            }
+
+            if (!hasMoved) return;
 
             // Horizontal drag (time)
             const timeDelta = dx / zoom;
@@ -85,12 +91,24 @@ export function TimelineLane({
 
             const dx = upEvent.clientX - startX;
             const dy = upEvent.clientY - startY;
-            const timeDelta = dx / zoom;
-            let nextTime = initialTime + timeDelta;
-            nextTime = Math.max(0, Math.round(nextTime * 10) / 10);
 
-            if (onKeyframeMove) {
-                onKeyframeMove(item.sprite.sprite_name, item.behaviorIndex, nextTime, true, dy);
+            if (!hasMoved && Math.abs(dx) < 5 && Math.abs(dy) < 5) {
+                // IT'S A CLICK - Handle selection directly
+                skipScrollRef.current = true;
+                if (item.type === 'base') {
+                    onSelectLayer(item.sprite.sprite_name);
+                } else {
+                    onKeyframeSelect(item.sprite.sprite_name, item.behaviorIndex, item.time);
+                }
+            } else if (hasMoved) {
+                // IT'S A DRAG
+                const timeDelta = dx / zoom;
+                let nextTime = initialTime + timeDelta;
+                nextTime = Math.max(0, Math.round(nextTime * 10) / 10);
+
+                if (onKeyframeMove) {
+                    onKeyframeMove(item.sprite.sprite_name, item.behaviorIndex, nextTime, true, dy);
+                }
             }
         };
 
@@ -120,21 +138,13 @@ export function TimelineLane({
             >
                 <span className="z-depth-label">{z}</span>
                 {isHeaderHovered && hiddenItems.length > 0 && (
-                    <div className="absolute left-full top-0 z-[200] bg-surface-elevated border border-border shadow-xl rounded-md p-2 min-w-[120px] ml-1">
-                        <div className="text-[10px] uppercase tracking-wider text-muted font-bold mb-1 px-1">Hidden Sprites</div>
-                        {hiddenItems.map(item => (
-                            <button
-                                key={item.sprite.sprite_name}
-                                className="w-full text-left px-2 py-1 text-xs hover:bg-primary-subtle hover:text-primary rounded transition-colors truncate"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onSelectLayer(item.sprite.sprite_name);
-                                }}
-                            >
-                                {item.sprite.sprite_name}
-                            </button>
-                        ))}
-                    </div>
+                    <LayerPickerPopup
+                        title="Hidden Sprites"
+                        items={hiddenItems}
+                        className="absolute left-full top-0 z-[200] min-w-[120px] ml-1"
+                        onSelect={(item) => onSelectLayer(item.sprite.sprite_name)}
+                        isSelected={(item) => selectedLayer === item.sprite.sprite_name}
+                    />
                 )}
             </div>
             <div className="timeline-lane-content" style={{ paddingLeft: `${HEADER_WIDTH}px` }}>
@@ -158,12 +168,8 @@ export function TimelineLane({
                             style={{ left: `${item.time * zoom}px` }}
                             onClick={(e) => {
                                 e.stopPropagation();
-                                skipScrollRef.current = true;
-                                if (item.type === 'base') {
-                                    onSelectLayer(item.sprite.sprite_name);
-                                } else {
-                                    onKeyframeSelect(item.sprite.sprite_name, item.behaviorIndex, item.time);
-                                }
+                                e.preventDefault();
+                                // Selection is now handled in handleMouseUp to avoid event conflicts during re-renders
                             }}
                             onMouseDown={(e) => handleItemMouseDown(e, item)}
                             onContextMenu={(e) => handleContextMenu(e, item)}

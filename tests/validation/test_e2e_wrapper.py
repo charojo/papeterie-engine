@@ -1,4 +1,5 @@
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -188,7 +189,7 @@ def test_e2e_playwright(ensure_servers_running):
                 print(f"Error resolving test list: {e}")
 
         print(f"Applying E2E Filter: {target_filter}")
-        base_cmd.extend(["-g", target_filter])
+        base_cmd.extend(["-g", re.escape(target_filter)])
 
     print(f"Executing: {' '.join(base_cmd)}")
 

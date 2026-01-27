@@ -63,11 +63,13 @@ async def list_scenes(
                     config = validate_and_migrate_scene(config_path)
 
                     if config and "layers" in config:
+                        seen = set()
                         for layer in config["layers"]:
                             if "sprite_name" in layer:
-                                used_sprites.append(layer["sprite_name"])
-
-                    used_sprites = list(set(used_sprites))
+                                s_name = layer["sprite_name"]
+                                if s_name not in seen:
+                                    used_sprites.append(s_name)
+                                    seen.add(s_name)
 
                 except Exception as e:
                     logger.error(f"Failed to load scene config for {name}: {e}")
