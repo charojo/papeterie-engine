@@ -189,11 +189,6 @@ export function TimelineLane({
                                     if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex';
                                 }}
                             />
-                            {item.type !== 'base' && (
-                                <div className="item-icon-overlay absolute bottom-0 right-0 w-1/4 h-1/4 bg-surface/80 rounded-tl flex items-center justify-center border-l border-t border-border/50">
-                                    <Icon name="behavior" size={8} />
-                                </div>
-                            )}
                             <div className="item-icon fallback-icon" style={{ display: 'none' }}>
                                 <Icon name={item.type === 'base' ? 'image' : 'behavior'} size={12} />
                             </div>

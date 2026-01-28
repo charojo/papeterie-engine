@@ -16,6 +16,30 @@ export function useTimelineEditor({
     const skipScrollRef = useRef(false);
     const lastScrolledSelectionRef = useRef(null);
     const lastForceScrollRef = useRef(0);
+    const [scrollInfo, setScrollInfo] = useState({ scrollTop: 0, clientHeight: 0 });
+
+    useEffect(() => {
+        const container = containerRef.current;
+        if (!container) return;
+
+        const handleScroll = () => {
+            setScrollInfo({
+                scrollTop: container.scrollTop,
+                clientHeight: container.clientHeight
+            });
+        };
+
+        container.addEventListener('scroll', handleScroll);
+        // Also capture resize to keep clientHeight accurate
+        const resizeObserver = new ResizeObserver(handleScroll);
+        resizeObserver.observe(container);
+
+        handleScroll();
+        return () => {
+            container.removeEventListener('scroll', handleScroll);
+            resizeObserver.disconnect();
+        };
+    }, []);
 
     const HEADER_WIDTH = 30;
 
@@ -199,17 +223,44 @@ export function useTimelineEditor({
 
     const handleItemHover = useCallback((item, z, itemsInLane) => {
         if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-        const overlaps = itemsInLane.filter(i => Math.abs(i.time - item.time) < 0.01);
+
+        const ITEM_WIDTH = 24;
+        const itemX = item.time * zoom;
+        const itemRight = itemX + ITEM_WIDTH;
+
+        // Visual overlap check: items that intersect in pixels
+        const overlaps = itemsInLane.filter(i => {
+            const iX = i.time * zoom;
+            const iRight = iX + ITEM_WIDTH;
+            return iX < itemRight && iRight > itemX;
+        });
+
         if (overlaps.length > 1) {
             const laneIndex = sortedZDepths.indexOf(z);
-            setHoveredItems({
-                time: item.time,
-                itemWidth: item.type === 'base' ? 24 : 12,
-                laneIndex,
-                items: overlaps
-            });
+            const hasBaseToken = overlaps.some(i => i.type === 'base');
+
+            // Find the logical anchor for the group. 
+            // All items are now 24px wide.
+            if (hasBaseToken) {
+                setHoveredItems({
+                    time: 0,
+                    itemWidth: ITEM_WIDTH,
+                    laneIndex,
+                    z,
+                    items: overlaps
+                });
+            } else {
+                const leftmostTime = Math.min(...overlaps.map(i => i.time));
+                setHoveredItems({
+                    time: leftmostTime,
+                    itemWidth: ITEM_WIDTH,
+                    laneIndex,
+                    z,
+                    items: overlaps
+                });
+            }
         }
-    }, [sortedZDepths]);
+    }, [sortedZDepths, zoom]);
 
     const handleItemHoverEnd = useCallback(() => {
         hoverTimerRef.current = setTimeout(() => {
@@ -239,6 +290,7 @@ export function useTimelineEditor({
         zoom, setZoom, containerRef, laneRefs, sortedZDepths, lanes, behaviorTimeOffsets,
         handleTimelineClick, skipScrollRef, HEADER_WIDTH,
         contextMenu, setContextMenu, handleContextMenu, closeContextMenu, handleWheel,
-        hoveredItems, handleItemHover, handleItemHoverEnd, handlePopupMouseEnter
+        hoveredItems, handleItemHover, handleItemHoverEnd, handlePopupMouseEnter,
+        scrollInfo
     };
 }

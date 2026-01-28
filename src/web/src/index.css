@@ -758,6 +758,14 @@
     background-color: var(--color-bg-elevated);
   }
 
+  .bg-accent {
+    background-color: var(--color-bg-accent);
+  }
+
+  .bg-surface-alt {
+    background-color: var(--color-bg-surface);
+  }
+
 
 
 

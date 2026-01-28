@@ -152,14 +152,13 @@ We use the Antigravity agent as the canonical assistant for development tasks an
 | :--- | :--- |
 | `/architecture-ade` | Architectural Changes and Big Feature Implementations |
 | `/cleanup-ade` | Cleanup system files, caches, and logs |
-| `/css-review-ade` | Review CSS compliance and design system usage before merging |
 | `/design-planning-ade` | Design and Planning tasks (UI/UX, System Design) |
 | `/documentation-ade` | Unified Documentation Workflow (Path Validation, Diagrams, API Docs) |
 | `/license-compliance-ade` | Update Open Source License Information |
 | `/project-history-ade` | Analyze project evolution and statistics over time |
 | `/refactor-frontend-component` | Guide to refactoring a legacy frontend component into the new feature-based architecture. |
 | `/requirements-management-ade` | Guide the requirements and issues management process. |
-| `/safe-css-ade` | Run the Safe CSS validation workflow |
+| `/safe-css-ade` | Review CSS compliance, design system usage, and run Safe CSS validation |
 | `/security-review-ade` | Perform a basic security review of the project |
 | `/triage-and-fix-loop-ade` | No description provided. |
 | `/ux-review-ade` | Perform a UX and Accessibility Review of the application |

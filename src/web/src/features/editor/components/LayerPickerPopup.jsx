@@ -49,13 +49,15 @@ export function LayerPickerPopup({
             style={style}
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
+            role="dialog"
+            aria-label={title || "Layer Picker"}
         >
             {title && (
-                <div className="text-[10px] uppercase tracking-wider text-text-muted font-bold mb-1 px-2 py-1.5 border-b border-border/50 bg-base rounded-t opacity-100">
+                <div className="text-[10px] uppercase tracking-wider text-text-muted font-bold mb-1 px-2 py-1.5 border-b border-border/50 bg-surface rounded-t opacity-100 sticky top-0 z-10">
                     {title}
                 </div>
             )}
-            <div className="flex flex-col gap-0.5 overflow-y-auto max-h-[300px] custom-scrollbar">
+            <div className="flex flex-col gap-0.5 overflow-y-auto custom-scrollbar">
                 {items.map((item, idx) => {
                     const selected = isSelected(item);
                     // Extract behavior info - also support base layers if they have an index (e.g. initial location)
@@ -98,6 +100,8 @@ export function LayerPickerPopup({
                                     ? "bg-primary text-white font-medium shadow-sm"
                                     : "hover:bg-primary-subtle hover:text-primary text-text-main"
                             )}
+                            aria-pressed={selected}
+                            aria-label={`Select ${displayName}`}
                             onClick={(e) => {
                                 e.stopPropagation();
                                 const behavior = (item.sprite?.behaviors && typeof item.behaviorIndex === 'number')
@@ -130,14 +134,6 @@ export function LayerPickerPopup({
                                 />
                             </div>
                             <span className="truncate flex-1">{displayName}</span>
-                            {item.type !== 'base' && item.behaviorIndex !== undefined && (
-                                <span className={cn(
-                                    "text-[9px] font-mono opacity-80 ml-auto",
-                                    selected ? "text-white/90" : "text-text-subtle"
-                                )}>
-                                    Z:{item.z}
-                                </span>
-                            )}
                         </button>
                     );
                 })}

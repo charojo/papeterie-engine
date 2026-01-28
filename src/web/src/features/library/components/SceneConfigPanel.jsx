@@ -99,7 +99,7 @@ export function SceneConfigPanel({
             <div className="flex-1 overflow-hidden">
                 {activeTab === 'sprites' && (
                     <div
-                        className="h-full overflow-y-auto"
+                        className="h-full"
                         onMouseEnter={() => setInputContext('list')}
                         onMouseLeave={() => setInputContext('vis')}
                     >
