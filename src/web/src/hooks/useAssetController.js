@@ -135,9 +135,9 @@ export function useAssetController(type, asset, refresh, onDelete, updateAssetLo
         setSelectedSprites([]);
     }, []);
 
-    const handleSpriteSelected = useCallback(async (spriteName, allSelected = null) => {
-        // Toggle deselection if already selected AND single select
-        if (selectedImage === spriteName && (!allSelected || allSelected.length <= 1)) {
+    const handleSpriteSelected = useCallback(async (spriteName, allSelected = null, force = false) => {
+        // Toggle deselection if already selected AND single select (unless forced)
+        if (!force && selectedImage === spriteName && (!allSelected || allSelected.length <= 1)) {
             handleClearSelection();
             return;
         }

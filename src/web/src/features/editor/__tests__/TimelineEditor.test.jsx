@@ -43,7 +43,7 @@ describe('TimelineEditor', () => {
     });
 
     describe('rendering', () => {
-        it.skip('renders timeline component', () => {
+        it('renders timeline component', () => {
             render(<TimelineEditor {...defaultProps} />);
             expect(screen.getByLabelText(/Play/)).toBeInTheDocument();
         });
@@ -83,7 +83,7 @@ describe('TimelineEditor', () => {
             expect(screen.getByText('25', { selector: '.z-depth-label' })).toBeInTheDocument();
         });
 
-        it.skip('renders thumbnail markers instead of dots', () => {
+        it('renders thumbnail markers instead of dots', () => {
             const layers = [
                 { sprite_name: 'boat', z_depth: 10, behaviors: [] }
             ];
@@ -109,13 +109,13 @@ describe('TimelineEditor', () => {
 
             const markers = screen.getAllByTestId('time-offset-marker');
             expect(markers.length).toBe(2);
-            expect(screen.getByTitle('Keyframe at 5.00s')).toBeInTheDocument();
-            expect(screen.getByTitle('Keyframe at 10.00s')).toBeInTheDocument();
+            expect(screen.getByLabelText('Keyframe at 5.00s')).toBeInTheDocument();
+            expect(screen.getByLabelText('Keyframe at 10.00s')).toBeInTheDocument();
         });
     });
 
     describe('interactions', () => {
-        it.skip('calls onTimeChange during scrubbing', () => {
+        it('calls onTimeChange during scrubbing', () => {
             const onTimeChange = vi.fn();
             render(<TimelineEditor {...defaultProps} onTimeChange={onTimeChange} />);
 
@@ -129,11 +129,11 @@ describe('TimelineEditor', () => {
                 left: 100, width: 600, top: 0, bottom: 24
             });
 
-            // HEADER (30) + PADDING (40) + OFFSET (100) = 170 => 0s
-            // +100px = 270 => 5s (zoom=20)
+            // HEADER (30) + OFFSET (100) = 130 => 0s
+            // +100px = 230 => 5s (zoom=20)
             act(() => {
-                fireEvent.mouseDown(ruler, { clientX: 170 });
-                fireEvent.mouseMove(ruler, { clientX: 270 });
+                fireEvent.mouseDown(ruler, { clientX: 130 });
+                fireEvent.mouseMove(ruler, { clientX: 230 });
             });
             expect(onTimeChange).toHaveBeenCalledWith(5);
         });
@@ -150,7 +150,7 @@ describe('TimelineEditor', () => {
             expect(onPlayPause).toHaveBeenCalled();
         });
 
-        it.skip('calls onLayerUpdate with behaviorIndex when dragging keyframe to new Z', () => {
+        it('calls onLayerUpdate with behaviorIndex when dragging keyframe to new Z', () => {
             const onLayerUpdate = vi.fn();
             const layers = [
                 {
@@ -170,7 +170,7 @@ describe('TimelineEditor', () => {
             // Lane 20: 24-58px 
             // Lane 10: 58-92px 
             // Find keyframe at 5s (in Layer 20)
-            const keyframe = screen.getByTitle(/Behavior: hopper.*Index:0.*Time:5s/);
+            const keyframe = screen.getByLabelText(/Behavior: hopper.*Index:0.*Time:5s/);
 
             act(() => {
                 fireEvent.mouseDown(keyframe, { clientX: 300, clientY: 30 }); // In Lane 20 area
@@ -192,7 +192,7 @@ describe('TimelineEditor', () => {
             });
         });
 
-        it.skip('drags base item to change Z-depth (no behavior index)', () => {
+        it('drags base item to change Z-depth (no behavior index)', () => {
             const onLayerUpdate = vi.fn();
             const layers = [
                 {
@@ -215,7 +215,7 @@ describe('TimelineEditor', () => {
             // Lane 10: Bottom (58-92)
 
             // Find base sprite thumb in Lane 10
-            const thumb = screen.getByTitle(/Base: baseSprite \(Z:10\)/);
+            const thumb = screen.getByLabelText(/Base: baseSprite \(Z:10\)/);
 
             act(() => {
                 // Click thumb in Lane 10 (Y=75)
@@ -225,7 +225,7 @@ describe('TimelineEditor', () => {
                 fireEvent.mouseUp(document, { clientX: 140, clientY: 40 });
             });
 
-            expect(onLayerUpdate).toHaveBeenCalledWith('baseSprite', { z_depth: 20 });
+            expect(onLayerUpdate).toHaveBeenCalledWith('baseSprite', expect.objectContaining({ z_depth: 20 }));
         });
 
         it('shows context menu on right click', () => {
@@ -238,7 +238,7 @@ describe('TimelineEditor', () => {
             ];
             render(<TimelineEditor {...defaultProps} layers={layers} />);
 
-            const keyframe = screen.getByTitle(/Behavior: hopper.*Index:0.*Time:5s/);
+            const keyframe = screen.getByLabelText(/Behavior: hopper.*Index:0.*Time:5s/);
             fireEvent.contextMenu(keyframe, { clientX: 100, clientY: 100 });
 
             expect(screen.getByText('Delete Keyframe')).toBeInTheDocument();
@@ -255,7 +255,7 @@ describe('TimelineEditor', () => {
             ];
             render(<TimelineEditor {...defaultProps} layers={layers} onKeyframeDelete={onKeyframeDelete} />);
 
-            const keyframe = screen.getByTitle(/Behavior: hopper.*Index:0.*Time:5s/);
+            const keyframe = screen.getByLabelText(/Behavior: hopper.*Index:0.*Time:5s/);
             fireEvent.contextMenu(keyframe, { clientX: 100, clientY: 100 });
 
             const deleteBtn = screen.getByText('Delete Keyframe');
@@ -275,7 +275,7 @@ describe('TimelineEditor', () => {
             ];
             render(<TimelineEditor {...defaultProps} layers={layers} onKeyframeMove={onKeyframeMove} />);
 
-            const keyframe = screen.getByTitle(/Behavior: hopper.*Index:0.*Time:5s/);
+            const keyframe = screen.getByLabelText(/Behavior: hopper.*Index:0.*Time:5s/);
 
             // 5s * 20 + 40 + 30 + 100 = 270? 
             // Header=30, Padding=40. Start of time=0 is X=170 (if left=100).
@@ -305,7 +305,7 @@ describe('TimelineEditor', () => {
             ];
             render(<TimelineEditor {...defaultProps} layers={layers} onKeyframeMove={onKeyframeMove} />);
 
-            const keyframe = screen.getByTitle(/Behavior: hopper.*Index:0.*Time:5s/);
+            const keyframe = screen.getByLabelText(/Behavior: hopper.*Index:0.*Time:5s/);
 
             act(() => {
                 fireEvent.mouseDown(keyframe, { clientX: 200, clientY: 50 });
@@ -315,7 +315,7 @@ describe('TimelineEditor', () => {
             expect(onKeyframeMove).toHaveBeenCalled();
         });
 
-        it.skip('creates new lane when dropping between existing lanes (gap logic)', () => {
+        it('creates new lane when dropping between existing lanes (gap logic)', () => {
             const onLayerUpdate = vi.fn();
             const layers = [
                 {
@@ -336,7 +336,7 @@ describe('TimelineEditor', () => {
             vi.spyOn(timelineContainer, 'scrollTop', 'get').mockReturnValue(0);
 
             // Find keyframe at 5s in Layer 20 (top lane)
-            const keyframe = screen.getByTitle(/Behavior: hopper.*Index:0.*Time:5s/);
+            const keyframe = screen.getByLabelText(/Behavior: hopper.*Index:0.*Time:5s/);
 
             // TRACK_HEIGHT = 34px. RULER = 24px.
             // Lane 20 Top: 24. Bottom: 58.
@@ -358,7 +358,7 @@ describe('TimelineEditor', () => {
         });
 
         describe('hover interactions', () => {
-            it.skip('shows and hides popup on hover logic', () => {
+            it('shows and hides popup on hover logic', () => {
                 const onSelectLayer = vi.fn();
                 const overlappingLayers = [
                     {
@@ -380,30 +380,38 @@ describe('TimelineEditor', () => {
                 });
                 vi.spyOn(timelineContainer, 'scrollTop', 'get').mockReturnValue(0);
 
-                // HEADER_WIDTH (30) + PADDING_LEFT (40) = 70. Zoom 20.
-                // Time 5s -> 100px. X = 100 + 70 + 100 = 270px.
-
                 // Find a keyframe card to hover
-                const cardA = screen.getByTitle(/Behavior: spriteA/);
+                const cardA = screen.getByLabelText(/Behavior: spriteA/);
 
                 // Hover over location
                 act(() => {
                     fireEvent.mouseEnter(cardA);
                 });
 
-                expect(screen.getByText('Select Sprite')).toBeInTheDocument();
+                // Should NOT show immediately due to 1s delay
+                expect(screen.queryByText(/Layer 10:/)).not.toBeInTheDocument();
+
+                // Advance timer for delay
+                act(() => {
+                    vi.advanceTimersByTime(1000);
+                });
+
+                expect(screen.getByText(/Layer 10: 2 Items/)).toBeInTheDocument();
 
                 // Move away
                 act(() => {
                     fireEvent.mouseLeave(cardA);
+                });
+
+                act(() => {
                     vi.advanceTimersByTime(350); // Wait for grace period
                 });
 
                 // Popup should be gone.
-                expect(screen.queryByText('Select Sprite')).not.toBeInTheDocument();
+                expect(screen.queryByText(/Layer 10:/)).not.toBeInTheDocument();
             });
 
-            it.skip('remains visible and anchored during scroll', () => {
+            it('remains visible and anchored during scroll', () => {
                 const overlappingLayers = [
                     {
                         sprite_name: 'spriteA',
@@ -423,21 +431,27 @@ describe('TimelineEditor', () => {
                     left: 100, top: 0, width: 800, height: 600, bottom: 600, right: 900, x: 100, y: 0, toJSON: () => { }
                 });
 
-                const cardA = screen.getByTitle(/Behavior: spriteA/);
+                const cardA = screen.getByLabelText(/Behavior: spriteA/);
 
                 // Start Hover
                 act(() => {
                     fireEvent.mouseEnter(cardA);
                 });
-                expect(screen.getByText('Select Sprite')).toBeInTheDocument();
+
+                // Wait for delay
+                act(() => {
+                    vi.advanceTimersByTime(1000);
+                });
+
+                expect(screen.getByText(/Layer 10: 2 Items/)).toBeInTheDocument();
 
                 // Trigger Scroll
                 act(() => {
                     fireEvent.scroll(timelineContainer, { target: { scrollLeft: 100, scrollTop: 50 } });
                 });
 
-                // Popup should REMAIN in the DOM (previous behavior would have cleared it)
-                expect(screen.getByText('Select Sprite')).toBeInTheDocument();
+                // Popup should REMAIN in the DOM
+                expect(screen.getByText(/Layer 10: 2 Items/)).toBeInTheDocument();
             });
         });
     });
@@ -447,13 +461,13 @@ describe('TimelineEditor', () => {
             render(<TimelineEditor {...defaultProps} />);
             const container = screen.getByTestId('timeline-container');
             fireEvent.wheel(container, { deltaY: -100, ctrlKey: true });
-            const slider = screen.getByTitle(/Zoom:/);
+            const slider = screen.getByLabelText(/Zoom:/);
             expect(slider.value).toBe("22");
         });
 
         it('zooms in/out with +/- keys when context is timeline', () => {
             render(<TimelineEditor {...defaultProps} inputContext="timeline" />);
-            const slider = screen.getByTitle(/Zoom:/);
+            const slider = screen.getByLabelText(/Zoom:/);
             const initialZoom = parseInt(slider.value);
 
             fireEvent.keyDown(window, { key: '+' });
@@ -465,7 +479,7 @@ describe('TimelineEditor', () => {
 
         it('does NOT zoom with +/- keys when context is NOT timeline', () => {
             render(<TimelineEditor {...defaultProps} inputContext="vis" />);
-            const slider = screen.getByTitle(/Zoom:/);
+            const slider = screen.getByLabelText(/Zoom:/);
             const initialZoom = parseInt(slider.value);
 
             fireEvent.keyDown(window, { key: '+' });
@@ -494,7 +508,7 @@ describe('TimelineEditor', () => {
                 top: 0, bottom: 500, height: 500, left: 0, right: 500
             });
 
-            const keyframe = screen.getByTitle(/Behavior: hopper.*Index:0.*Time:5s/);
+            const keyframe = screen.getByLabelText(/Behavior: hopper.*Index:0.*Time:5s/);
 
             act(() => {
                 fireEvent.mouseDown(keyframe, { clientX: 200, clientY: 200 });

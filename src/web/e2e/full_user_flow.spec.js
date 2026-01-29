@@ -5,6 +5,7 @@ import fs from 'fs';
 
 test.describe('Full User Flow: Login -> Sailboat -> Sprite', () => {
     test('should execute full user flow including login, scene selection, and sprite lifecycle', async ({ page }) => {
+        test.setTimeout(60000);
         // 1. Sign out if logged in (General Flow Step 1)
         console.log('Step 1: Checking login state...');
         await page.goto('/');
@@ -141,7 +142,7 @@ test.describe('Full User Flow: Login -> Sailboat -> Sprite', () => {
         try {
             // A. Create & Add Sprite
             console.log('Creating and adding sprite...');
-            await page.locator('button[title="Add Sprite to Scene"]').click();
+            await page.getByLabel('Add Sprite to Scene').click();
             await page.locator('[data-testid="create-item-button"]').click();
             await page.fill('#sprite-name', spriteName);
             await page.locator('input[type="file"]').setInputFiles(dummyPngPath);
@@ -159,7 +160,7 @@ test.describe('Full User Flow: Login -> Sailboat -> Sprite', () => {
 
             // B.5. Add back via Add Sprite Dialog (Global Tab)
             console.log('Adding sprite back via Library...');
-            await page.locator('button[title="Add Sprite to Scene"]').click();
+            await page.getByLabel('Add Sprite to Scene').click();
             await page.click('button:has-text("Global")'); // Switch to global library
 
             const spriteCardGlobal = page.locator(`[data-testid="item-${spriteName}"]`);
@@ -169,7 +170,7 @@ test.describe('Full User Flow: Login -> Sailboat -> Sprite', () => {
 
             // B.6. Remove from Scene via Add Sprite Dialog (Library View)
             console.log('Removing sprite via Library view (X button)...');
-            await page.locator('button[title="Add Sprite to Scene"]').click();
+            await page.getByLabel('Add Sprite to Scene').click();
             await page.click('button:has-text("Global")');
 
             const spriteCardLibrary = page.locator(`[data-testid="item-${spriteName}"]`);
@@ -184,7 +185,7 @@ test.describe('Full User Flow: Login -> Sailboat -> Sprite', () => {
 
             // C. Delete Permanently
             console.log('Deleting permanently...');
-            await page.locator('button[title="Add Sprite to Scene"]').click();
+            await page.getByLabel('Add Sprite to Scene').click();
             await page.click('button:has-text("Global")'); // Expect it to be in Global library
 
             const spriteCard = page.locator(`[data-testid="item-${spriteName}"]`);

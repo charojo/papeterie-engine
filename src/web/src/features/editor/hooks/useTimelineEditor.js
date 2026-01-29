@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 
 
 export function useTimelineEditor({
-    layers,
+    layers = [],
     selectedLayer,
     selectedKeyframe,
     onTimeChange,
@@ -46,19 +46,22 @@ export function useTimelineEditor({
     const { sortedZDepths, lanes } = useMemo(() => {
         const laneMap = {};
         const zSet = new Set();
+        const safeLayers = Array.isArray(layers) ? layers : [];
 
-        layers.forEach(sprite => {
+        safeLayers.forEach(sprite => {
             // Consolidation: Find behavior at T=0 (either undefined or explicit 0) to serve as the 'base' item
+            // ENGINE PARITY: Prefer the Z-depth on the initial location behavior if it exists
             const initialLocationIndex = (sprite.behaviors || []).findIndex(b =>
                 b.type === 'location' && (b.time_offset === undefined || b.time_offset === 0)
             );
 
-            let rawBaseZ = sprite.z_depth;
-            if (rawBaseZ === undefined && initialLocationIndex !== -1 && sprite.behaviors) {
+            let baseZ = Number(sprite.z_depth ?? 0);
+            if (initialLocationIndex !== -1 && sprite.behaviors) {
                 const firstZBehavior = sprite.behaviors[initialLocationIndex];
-                if (firstZBehavior && firstZBehavior.z_depth !== undefined) rawBaseZ = firstZBehavior.z_depth;
+                if (firstZBehavior && firstZBehavior.z_depth !== undefined) {
+                    baseZ = Number(firstZBehavior.z_depth);
+                }
             }
-            const baseZ = Number(rawBaseZ ?? 0);
             zSet.add(baseZ);
             if (!laneMap[baseZ]) laneMap[baseZ] = [];
 
@@ -86,7 +89,7 @@ export function useTimelineEditor({
                         z,
                         sprite: sprite,
                         behaviorIndex: idx,
-                        key: `${sprite.sprite_name || 'sprite'}-b${idx}${time}` // Added time to key to prevent overlap issues
+                        key: `${sprite.sprite_name || 'sprite'}-b${idx}` // Removed time/z to stabilize key during movement
                     });
                 });
             }
@@ -219,7 +222,10 @@ export function useTimelineEditor({
 
     const [contextMenu, setContextMenu] = useState(null);
     const [hoveredItems, setHoveredItems] = useState(null);
+    const [isPopupDismissed, setIsPopupDismissed] = useState(false);
     const hoverTimerRef = useRef(null);
+
+    const OVERLAP_POPUP_DELAY = 1000;
 
     const handleItemHover = useCallback((item, z, itemsInLane) => {
         if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
@@ -235,36 +241,38 @@ export function useTimelineEditor({
             return iX < itemRight && iRight > itemX;
         });
 
-        if (overlaps.length > 1) {
+        if (overlaps.length >= 1) {
             const laneIndex = sortedZDepths.indexOf(z);
             const hasBaseToken = overlaps.some(i => i.type === 'base');
 
             // Find the logical anchor for the group. 
             // All items are now 24px wide.
-            if (hasBaseToken) {
-                setHoveredItems({
-                    time: 0,
-                    itemWidth: ITEM_WIDTH,
-                    laneIndex,
-                    z,
-                    items: overlaps
-                });
-            } else {
-                const leftmostTime = Math.min(...overlaps.map(i => i.time));
-                setHoveredItems({
-                    time: leftmostTime,
-                    itemWidth: ITEM_WIDTH,
-                    laneIndex,
-                    z,
-                    items: overlaps
-                });
-            }
+            const newHoverState = hasBaseToken ? {
+                time: 0,
+                itemWidth: ITEM_WIDTH,
+                laneIndex,
+                z,
+                items: overlaps
+            } : {
+                time: Math.min(...overlaps.map(i => i.time)),
+                itemWidth: ITEM_WIDTH,
+                laneIndex,
+                z,
+                items: overlaps
+            };
+
+            // Set a timer for 1 second before showing the popup
+            hoverTimerRef.current = setTimeout(() => {
+                setHoveredItems(newHoverState);
+            }, OVERLAP_POPUP_DELAY);
         }
     }, [sortedZDepths, zoom]);
 
     const handleItemHoverEnd = useCallback(() => {
+        if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
         hoverTimerRef.current = setTimeout(() => {
             setHoveredItems(null);
+            setIsPopupDismissed(false); // Reset dismissal on exit
         }, 150);
     }, []);
 
@@ -291,6 +299,7 @@ export function useTimelineEditor({
         handleTimelineClick, skipScrollRef, HEADER_WIDTH,
         contextMenu, setContextMenu, handleContextMenu, closeContextMenu, handleWheel,
         hoveredItems, handleItemHover, handleItemHoverEnd, handlePopupMouseEnter,
+        isPopupDismissed, setIsPopupDismissed,
         scrollInfo
     };
 }

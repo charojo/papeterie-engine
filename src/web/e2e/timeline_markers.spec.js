@@ -107,9 +107,9 @@ test.describe('Timeline Editor Visual Tests', () => {
             const firstMarker = offsetMarkers.first();
             await expect(firstMarker).toBeVisible();
 
-            // Verify the marker has a title attribute for accessibility
-            const title = await firstMarker.getAttribute('title');
-            expect(title).toMatch(/Keyframe at \d+\.\d+s/);
+            // Verify the marker has an aria-label attribute for accessibility
+            const ariaLabel = await firstMarker.getAttribute('aria-label');
+            expect(ariaLabel).toMatch(/Keyframe at \d+\.\d+s/);
 
             // Verify the triangle element exists inside
             const triangle = firstMarker.locator('div');

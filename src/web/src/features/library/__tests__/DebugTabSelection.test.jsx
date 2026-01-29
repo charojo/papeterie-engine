@@ -105,7 +105,7 @@ describe('SceneDetailView Debug Tab Selection', () => {
         const row1 = screen.getByText('sprite1').closest('tr');
         fireEvent.click(row1);
 
-        expect(mockHandleSpriteSelectedWithTimelineSync).toHaveBeenCalledWith('sprite1', undefined);
+        expect(mockHandleSpriteSelectedWithTimelineSync).toHaveBeenCalledWith('sprite1', undefined, true);
     });
 
     it('scrolls selected row into view via useEffect after timeout', () => {

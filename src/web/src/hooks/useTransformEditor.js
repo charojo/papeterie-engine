@@ -19,6 +19,8 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
         rotation: null,
         scale: null
     });
+    const configRef = useRef(asset.config);
+    configRef.current = asset.config;
 
     // Helper to clear specific timeout
     const clearSaveTimeout = (type) => {
@@ -43,35 +45,31 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
 
         // Optimistic Update
         if (updateAssetLocal) {
-            const updatedConfigLocal = JSON.parse(JSON.stringify(asset.config));
-            const layer = (updatedConfigLocal.layers || []).find(l => l.sprite_name === spriteName);
-            if (layer) {
-                if (!layer.behaviors) layer.behaviors = [];
+            const updatedLayers = (asset.config?.layers || []).map(l => {
+                if (l.sprite_name !== spriteName) return l;
 
-                // For base position: update existing base behavior OR create one
-                // For keyframes: create/update at specific time
+                const behaviors = l.behaviors || [];
+                let nextBehaviors;
+
                 if (isBasePosition) {
-                    // Find and update existing base behavior, or create new one
-                    const baseIdx = layer.behaviors.findIndex(isBaseLocationBehavior);
+                    const baseIdx = behaviors.findIndex(isBaseLocationBehavior);
                     const baseBehavior = {
                         type: 'location',
                         x: Math.round(x),
                         y: Math.round(y),
                         interpolate: true,
                         enabled: true
-                        // NO time_offset = base position
                     };
                     if (baseIdx >= 0) {
-                        // Update existing, explicitly remove time_offset to ensure it's base
-                        const existing = layer.behaviors[baseIdx];
+                        nextBehaviors = [...behaviors];
+                        const existing = { ...nextBehaviors[baseIdx] };
                         delete existing.time_offset;
-                        layer.behaviors[baseIdx] = { ...existing, ...baseBehavior };
+                        nextBehaviors[baseIdx] = { ...existing, ...baseBehavior };
                     } else {
-                        layer.behaviors.unshift(baseBehavior); // Base goes first
+                        nextBehaviors = [baseBehavior, ...behaviors];
                     }
                 } else {
-                    // Keyframe: find by time or create
-                    const kfIdx = layer.behaviors.findIndex(
+                    const kfIdx = behaviors.findIndex(
                         b => b.type === 'location' && Math.abs((b.time_offset || 0) - time) < 0.5
                     );
                     const keyframeBehavior = {
@@ -82,15 +80,18 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                         interpolate: true,
                         enabled: true
                     };
+                    nextBehaviors = [...behaviors];
                     if (kfIdx >= 0) {
-                        layer.behaviors[kfIdx] = { ...layer.behaviors[kfIdx], ...keyframeBehavior };
+                        nextBehaviors[kfIdx] = { ...nextBehaviors[kfIdx], ...keyframeBehavior };
                     } else {
-                        layer.behaviors.push(keyframeBehavior);
-                        layer.behaviors.sort((a, b) => (a.time_offset || 0) - (b.time_offset || 0));
+                        nextBehaviors.push(keyframeBehavior);
+                        nextBehaviors.sort((a, b) => (a.time_offset || 0) - (b.time_offset || 0));
                     }
                 }
-                updateAssetLocal('scene', asset.name, updatedConfigLocal);
-            }
+                return { ...l, behaviors: nextBehaviors };
+            });
+
+            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers });
         }
 
         // Debounced Persistent Save
@@ -98,11 +99,12 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
         saveTimeoutRefs.current.position = setTimeout(() => {
             startTransition(async () => {
                 try {
-                    // Always read the LATEST config from the asset when the debounce fires
+                    // Always read the LATEST config from the ref when the debounce fires
                     // to ensure we aren't saving stale state captured when the move started
-                    if (!asset.config) return;
+                    const currentConfig = configRef.current;
+                    if (!currentConfig) return;
 
-                    const updatedConfig = JSON.parse(JSON.stringify(asset.config));
+                    const updatedConfig = JSON.parse(JSON.stringify(currentConfig));
                     const layer = (updatedConfig.layers || []).find(l => l.sprite_name === spriteName);
 
                     if (!layer) {
@@ -153,12 +155,14 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                         const command = new UpdateConfigCommand(
                             'scene',
                             asset.name,
-                            asset.config,
+                            currentConfig,
                             updatedConfig,
-                            refresh,
+                            null, // Don't refresh on coordinate changes to avoid jump-back
                             `Updated position for ${spriteName} at ${time.toFixed(1)}s`
                         );
                         await executeCommand(command);
+
+                        console.log(`[Transform] ${spriteName} -> x:${Math.round(x)}, y:${Math.round(y)}, t:${time.toFixed(2)}s (Mouse)`);
                     } else {
                         const res = await fetch(`${API_BASE}/scenes/${encodeURIComponent(asset.name)}/config`, {
                             method: 'PUT',
@@ -184,36 +188,44 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
 
         // Optimistic Update
         if (updateAssetLocal) {
-            const updatedConfigLocal = JSON.parse(JSON.stringify(asset.config));
-            const layer = (updatedConfigLocal.layers || []).find(l => l.sprite_name === spriteName);
-            if (layer) {
+            const updatedLayers = (asset.config?.layers || []).map(l => {
+                if (l.sprite_name !== spriteName) return l;
+
+                const behaviors = l.behaviors || [];
+                let nextBehaviors = [...behaviors];
+
                 if (time > 0.1) {
-                    if (!layer.behaviors) layer.behaviors = [];
                     let matchesFound = false;
-                    layer.behaviors.forEach((b, idx) => {
+                    nextBehaviors = behaviors.map(b => {
                         if (b.type === 'location' && Math.abs((b.time_offset || 0) - time) < 0.2) {
-                            layer.behaviors[idx].rotation = degrees;
                             matchesFound = true;
+                            return { ...b, rotation: degrees };
                         }
+                        return b;
                     });
 
                     if (!matchesFound) {
-                        layer.behaviors.push({
+                        nextBehaviors.push({
                             type: 'location',
                             rotation: degrees,
                             time_offset: parseFloat(time.toFixed(2)),
                             interpolate: true,
                             enabled: true
                         });
-                        layer.behaviors.sort((a, b) => (a.time_offset || 0) - (b.time_offset || 0));
+                        nextBehaviors.sort((a, b) => (a.time_offset || 0) - (b.time_offset || 0));
                     }
+                    return { ...l, behaviors: nextBehaviors };
                 } else {
-                    const loc = (layer.behaviors || []).find(b => b.type === 'location' && b.time_offset === undefined);
-                    if (loc) loc.rotation = degrees;
-                    else layer.rotation = degrees;
+                    const baseIdx = behaviors.findIndex(b => b.type === 'location' && b.time_offset === undefined);
+                    if (baseIdx >= 0) {
+                        nextBehaviors[baseIdx] = { ...nextBehaviors[baseIdx], rotation: degrees };
+                        return { ...l, behaviors: nextBehaviors };
+                    } else {
+                        return { ...l, rotation: degrees };
+                    }
                 }
-                updateAssetLocal('scene', asset.name, updatedConfigLocal);
-            }
+            });
+            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers });
         }
 
         // Debounced Persistent Save
@@ -221,8 +233,9 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
         saveTimeoutRefs.current.rotation = setTimeout(() => {
             startTransition(async () => {
                 try {
-                    if (!asset.config) return;
-                    const updatedConfig = JSON.parse(JSON.stringify(asset.config));
+                    const currentConfig = configRef.current;
+                    if (!currentConfig) return;
+                    const updatedConfig = JSON.parse(JSON.stringify(currentConfig));
                     const layer = (updatedConfig.layers || []).find(l => l.sprite_name === spriteName);
                     if (!layer) return;
 
@@ -259,12 +272,13 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                         const command = new UpdateConfigCommand(
                             'scene',
                             asset.name,
-                            asset.config,
+                            currentConfig,
                             updatedConfig,
-                            refresh,
+                            null, // Don't refresh
                             `Updated rotation for ${spriteName}`
                         );
                         await executeCommand(command);
+                        console.log(`[Transform] ${spriteName} -> rotation:${degrees}, t:${time.toFixed(2)}s`);
                     } else {
                         const res = await fetch(`${API_BASE}/scenes/${encodeURIComponent(asset.name)}/config`, {
                             method: 'PUT',
@@ -288,38 +302,44 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
 
         // Optimistic Update
         if (updateAssetLocal) {
-            const updatedConfigLocal = JSON.parse(JSON.stringify(asset.config));
-            const layer = (updatedConfigLocal.layers || []).find(l => l.sprite_name === spriteName);
-            if (layer) {
+            const updatedLayers = (asset.config?.layers || []).map(l => {
+                if (l.sprite_name !== spriteName) return l;
+
+                const behaviors = l.behaviors || [];
+                let nextBehaviors = [...behaviors];
+
                 if (time > 0.1) {
-                    if (!layer.behaviors) layer.behaviors = [];
                     let matchesFound = false;
-                    layer.behaviors.forEach((b, idx) => {
+                    nextBehaviors = behaviors.map(b => {
                         if (b.type === 'location' && Math.abs((b.time_offset || 0) - time) < 0.1) {
-                            layer.behaviors[idx] = { ...b, scale: newScale };
                             matchesFound = true;
+                            return { ...b, scale: newScale };
                         }
+                        return b;
                     });
 
                     if (!matchesFound) {
-                        layer.behaviors.push({
+                        nextBehaviors.push({
                             type: 'location',
                             scale: newScale,
                             time_offset: parseFloat(time.toFixed(2)),
                             interpolate: true,
                             enabled: true
                         });
-                        layer.behaviors.sort((a, b) => (a.time_offset || 0) - (b.time_offset || 0));
+                        nextBehaviors.sort((a, b) => (a.time_offset || 0) - (b.time_offset || 0));
                     }
+                    return { ...l, behaviors: nextBehaviors };
                 } else {
-                    layer.scale = newScale;
-                    if (layer.behaviors) {
-                        const baseLoc = layer.behaviors.find(b => b.type === 'location' && b.time_offset === undefined);
-                        if (baseLoc) baseLoc.scale = newScale;
+                    const baseIdx = behaviors.findIndex(b => b.type === 'location' && b.time_offset === undefined);
+                    if (baseIdx >= 0) {
+                        nextBehaviors[baseIdx] = { ...nextBehaviors[baseIdx], scale: newScale };
+                        return { ...l, behaviors: nextBehaviors, scale: newScale };
+                    } else {
+                        return { ...l, scale: newScale };
                     }
                 }
-                updateAssetLocal('scene', asset.name, updatedConfigLocal);
-            }
+            });
+            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers });
         }
 
         // Debounced Persistent Save
@@ -327,8 +347,9 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
         saveTimeoutRefs.current.scale = setTimeout(() => {
             startTransition(async () => {
                 try {
-                    if (!asset.config) return;
-                    const updatedConfig = JSON.parse(JSON.stringify(asset.config));
+                    const currentConfig = configRef.current;
+                    if (!currentConfig) return;
+                    const updatedConfig = JSON.parse(JSON.stringify(currentConfig));
                     const layer = (updatedConfig.layers || []).find(l => l.sprite_name === spriteName);
                     if (!layer) throw new Error(`Layer ${spriteName} not found`);
 
@@ -365,12 +386,13 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                         const command = new UpdateConfigCommand(
                             'scene',
                             asset.name,
-                            asset.config,
+                            currentConfig,
                             updatedConfig,
-                            refresh,
+                            null, // Don't refresh
                             time > 0.1 ? `Keyframed scale for ${spriteName} at ${time.toFixed(1)}s` : `Updated base scale for ${spriteName}`
                         );
                         await executeCommand(command);
+                        console.log(`[Transform] ${spriteName} -> scale:${newScale.toFixed(2)}, t:${time.toFixed(2)}s`);
                     } else {
                         const res = await fetch(`${API_BASE}/scenes/${encodeURIComponent(asset.name)}/config`, {
                             method: 'PUT',
@@ -390,20 +412,39 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
         }, 500);
     }, [asset.config, asset.name, refresh, executeCommand, updateAssetLocal]);
 
-    const handleKeyframeMove = useCallback(async (layerName, behaviorIndex, newTime, commit) => {
-        if (!commit) return; // Only commit=true saves
+    const handleKeyframeMove = useCallback((layerName, behaviorIndex, newTime, commit) => {
         if (!asset.config) return;
+
+        console.log(`[useTransformEditor] handleKeyframeMove: ${layerName}, index: ${behaviorIndex}, time: ${newTime.toFixed(2)}, commit: ${commit}`);
+
+        let newIndex = behaviorIndex;
 
         // Optimistic Update
         if (updateAssetLocal) {
-            const updatedConfigLocal = JSON.parse(JSON.stringify(asset.config));
-            const layer = (updatedConfigLocal.layers || []).find(l => l.sprite_name === layerName);
-            if (layer && layer.behaviors && layer.behaviors[behaviorIndex]) {
-                layer.behaviors[behaviorIndex].time_offset = parseFloat(newTime.toFixed(2));
-                layer.behaviors.sort((a, b) => (a.time_offset || 0) - (b.time_offset || 0));
-                updateAssetLocal('scene', asset.name, updatedConfigLocal);
-            }
+            const updatedLayers = (asset.config?.layers || []).map(l => {
+                if (l.sprite_name !== layerName) return l;
+
+                const behaviors = l.behaviors || [];
+                if (!behaviors[behaviorIndex]) return l;
+
+                const nextBehaviors = [...behaviors];
+                const behaviorBeforeSort = { ...nextBehaviors[behaviorIndex], time_offset: parseFloat(newTime.toFixed(2)) };
+                nextBehaviors[behaviorIndex] = behaviorBeforeSort;
+
+                if (commit) {
+                    nextBehaviors.sort((a, b) => (a.time_offset || 0) - (b.time_offset || 0));
+                    // Find the new index of our moved behavior
+                    newIndex = nextBehaviors.findIndex(b => b === behaviorBeforeSort);
+                    console.log(`[useTransformEditor] Sort complete. New index: ${newIndex}`);
+                }
+
+                return { ...l, behaviors: nextBehaviors };
+            });
+
+            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers });
         }
+
+        if (!commit) return newIndex; // Return current or new index even if not committing to DB yet
 
         startTransition(async () => {
             try {
@@ -411,10 +452,13 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                 const updatedConfig = JSON.parse(JSON.stringify(asset.config));
                 const layer = (updatedConfig.layers || []).find(l => l.sprite_name === layerName);
 
-                const b = layer.behaviors[behaviorIndex];
-                if (Math.abs(b.time_offset - newTime) < 0.01) return; // No change
+                if (!layer || !layer.behaviors || !layer.behaviors[behaviorIndex]) return;
 
-                layer.behaviors[behaviorIndex].time_offset = parseFloat(newTime.toFixed(2));
+                const b = layer.behaviors[behaviorIndex];
+                // Use a smaller threshold or just rely on the time_offset check
+                if (Math.abs(b.time_offset - newTime) < 0.001) return;
+
+                b.time_offset = parseFloat(newTime.toFixed(2));
                 layer.behaviors.sort((a, b) => (a.time_offset || 0) - (b.time_offset || 0));
 
                 const res = await fetch(`${API_BASE}/scenes/${encodeURIComponent(asset.name)}/config`, {
@@ -433,6 +477,8 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                 if (refresh) await refresh();
             }
         });
+
+        return newIndex;
     }, [asset.config, asset.name, refresh, updateAssetLocal]);
 
     const handleKeyframeDelete = useCallback(async (layerName, behaviorIndex) => {
@@ -441,12 +487,14 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
 
         // Optimistic Update
         if (updateAssetLocal) {
-            const updatedConfigLocal = JSON.parse(JSON.stringify(asset.config));
-            const layer = (updatedConfigLocal.layers || []).find(l => l.sprite_name === layerName);
-            if (layer && layer.behaviors && layer.behaviors[behaviorIndex]) {
-                layer.behaviors.splice(behaviorIndex, 1);
-                updateAssetLocal('scene', asset.name, updatedConfigLocal);
-            }
+            const updatedLayers = (asset.config?.layers || []).map(l => {
+                if (l.sprite_name !== layerName) return l;
+
+                const behaviors = (l.behaviors || []).filter((_, idx) => idx !== behaviorIndex);
+                return { ...l, behaviors };
+            });
+
+            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers });
         }
 
         startTransition(async () => {

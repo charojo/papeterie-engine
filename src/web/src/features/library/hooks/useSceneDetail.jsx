@@ -46,29 +46,56 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
     const theatreTimelineContainerRef = useRef(null);
 
     const handleKeyframeSelect = useCallback((spriteName, behaviorIndex, time) => {
+        handleSpriteSelected(spriteName, null, true);
         setSelectedKeyframe({ spriteName, behaviorIndex, time });
-    }, []);
+    }, [handleSpriteSelected]);
 
     const handleBehaviorSelect = useCallback((spriteName, behaviorIndex) => {
         setSelectedKeyframe({ spriteName, behaviorIndex, time: currentTime });
     }, [currentTime]);
 
-    const handleLayerUpdate = useCallback((spriteName, updates) => {
+    const handleLayerUpdate = useCallback((spriteName, updates, behaviorIndex = null) => {
         if (!asset.config) return;
-        let updatedConfig = JSON.parse(JSON.stringify(asset.config));
-        const layer = (updatedConfig.layers || []).find(l => l.sprite_name === spriteName);
-        if (layer) {
-            Object.assign(layer, updates);
-            saveConfig(updatedConfig, `Updated ${spriteName}`);
-        }
+        const updatedLayers = (asset.config.layers || []).map(l => {
+            if (l.sprite_name !== spriteName) return l;
+
+            if (behaviorIndex !== null && l.behaviors && l.behaviors[behaviorIndex]) {
+                const nextBehaviors = [...l.behaviors];
+                nextBehaviors[behaviorIndex] = { ...nextBehaviors[behaviorIndex], ...updates };
+                return { ...l, behaviors: nextBehaviors };
+            } else {
+                return { ...l, ...updates };
+            }
+        });
+
+        saveConfig({ ...asset.config, layers: updatedLayers }, `Updated ${spriteName}`);
     }, [asset.config, saveConfig]);
 
     const handleSpriteSelectedWithTimelineSync = useCallback((spriteName, allSelected) => {
-        handleSpriteSelected(spriteName, allSelected);
-        if (spriteName) {
-            setSelectedKeyframe({ spriteName, behaviorIndex: null, time: 0 });
-        }
+        handleSpriteSelected(spriteName, allSelected, true);
+        setSelectedKeyframe(null);
     }, [handleSpriteSelected]);
+
+    const handleKeyframeMoveWithSync = useCallback((spriteName, behaviorIndex, newTime, commit, dy) => {
+        console.log(`[useSceneDetail] handleKeyframeMoveWithSync: ${spriteName}, index: ${behaviorIndex}, time: ${newTime.toFixed(2)}, commit: ${commit}`);
+        let actualIndex = behaviorIndex;
+        if (assetController.handleKeyframeMove) {
+            const returnedIndex = assetController.handleKeyframeMove(spriteName, behaviorIndex, newTime, commit, dy);
+            if (returnedIndex !== undefined) actualIndex = returnedIndex;
+        }
+
+        // Always update time for fluid dragging, and update index if it changed (sorting)
+        if (selectedKeyframe && selectedKeyframe.spriteName === spriteName && selectedKeyframe.behaviorIndex === behaviorIndex) {
+            if (actualIndex !== behaviorIndex) {
+                console.log(`[useSceneDetail] Updating selection index: ${behaviorIndex} -> ${actualIndex}`);
+            }
+            setSelectedKeyframe({
+                ...selectedKeyframe,
+                time: newTime,
+                behaviorIndex: actualIndex
+            });
+        }
+    }, [assetController, selectedKeyframe]);
 
     const keyboardShortcuts = useSceneKeyboardShortcuts({
         selectedImage,
@@ -79,6 +106,7 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
         onLayerUpdate: handleLayerUpdate,
         onSpriteSelected: handleSpriteSelectedWithTimelineSync,
         onKeyframeDelete: handleKeyframeDelete,
+        onKeyframeMove: handleKeyframeMoveWithSync,
         undo,
         redo,
         selectedKeyframe,
@@ -87,11 +115,47 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
         onPlayPause: setIsPlaying
     });
 
+    const [containerHeight, setContainerHeight] = useState(800);
+    useEffect(() => {
+        if (theatreTimelineContainerRef.current) {
+            const updateHeight = () => {
+                if (theatreTimelineContainerRef.current?.offsetHeight) {
+                    setContainerHeight(theatreTimelineContainerRef.current.offsetHeight);
+                }
+            };
+            updateHeight();
+            const observer = new ResizeObserver(updateHeight);
+            observer.observe(theatreTimelineContainerRef.current);
+            return () => observer.disconnect();
+        }
+    }, []);
+
+    const CHROMES = 85; // 41 (controls) + 29 (ruler) + 1 (border-t) + 12px (h-scrollbar safety) + 2px buffer
+    const LANE_H = 34;
+    const layersCount = asset.config?.layers?.length || 0;
+
+    // To prevent dead space, the timeline shouldn't be taller than all layers combined
+    const maxContentH = CHROMES + layersCount * LANE_H;
+    // For minimized state, we want to show exactly 2 layers (or fewer if fewer exist)
+    const minContentH = CHROMES + Math.min(layersCount, 2) * LANE_H;
+
+    const dynamicMinRatio = Math.max(0.3, 1 - (maxContentH / containerHeight));
+    const dynamicMaxRatio = Math.min(0.95, 1 - (minContentH / containerHeight));
+
     const theatreResizable = useResizableRatio(
         asset?.name ? `papeterie-theatre-timeline-split-${asset.name}` : 'papeterie-theatre-timeline-split-default',
         0.65,
-        { minRatio: 0.3, maxRatio: 0.85, direction: 'vertical' }
+        { minRatio: dynamicMinRatio, maxRatio: dynamicMaxRatio, direction: 'vertical' }
     );
+
+    // Enforce constraints when dynamic bounds change (e.g. layer count changes)
+    useEffect(() => {
+        if (theatreResizable.ratio < dynamicMinRatio) {
+            theatreResizable.setRatio(dynamicMinRatio);
+        } else if (theatreResizable.ratio > dynamicMaxRatio) {
+            theatreResizable.setRatio(dynamicMaxRatio);
+        }
+    }, [dynamicMinRatio, dynamicMaxRatio, theatreResizable.ratio, theatreResizable.setRatio]);
 
     const mainLayoutResizable = useResizableRatio(
         'papeterie-panel-split',
@@ -109,17 +173,25 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
     }, [mainLayoutResizable]);
 
     const handleTheatreResizeDoubleClick = useCallback(() => {
+        const currentLayers = asset.config?.layers?.length || 0;
+        const minimizedH = CHROMES + Math.min(currentLayers, 2) * LANE_H;
+
         if (theatreResizable.ratio >= 0.95) {
             theatreResizable.setRatio(0.65);
         } else {
-            const laneCount = asset.config?.layers?.length || 0;
-            const minLanes = Math.min(laneCount, 2);
-            const neededHeight = 28 + 40 + (minLanes * 34); // Ruler + Controls + Lanes
-            const containerHeight = theatreTimelineContainerRef.current?.offsetHeight || 800;
-            const targetRatio = Math.min(0.98, 1 - (neededHeight / containerHeight));
+            const targetRatio = Math.min(0.98, 1 - (minimizedH / containerHeight));
             theatreResizable.setRatio(targetRatio);
         }
-    }, [theatreResizable, asset.config?.layers?.length]);
+    }, [theatreResizable, asset.config?.layers?.length, containerHeight]);
+
+    useEffect(() => {
+        if (!theatreResizable.isResizing && theatreResizable.ratio !== undefined) {
+            const timelineHeight = containerHeight * (1 - theatreResizable.ratio);
+            const layersCount = asset.config?.layers?.length || 0;
+            const capacity = (timelineHeight - CHROMES) / LANE_H;
+            console.log(`[debug] Resize complete. Ratio: ${theatreResizable.ratio.toFixed(3)}, Timeline Height: ${timelineHeight.toFixed(1)}px, Layers: ${layersCount}, Capacity: ${capacity.toFixed(2)} layers, ContainerHeight: ${containerHeight}px`);
+        }
+    }, [theatreResizable.isResizing, theatreResizable.ratio, asset.config?.layers?.length, containerHeight]);
 
 
 
@@ -140,15 +212,13 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
     useEffect(() => {
         if (isExpanded) {
             mainLayoutResizable.setRatio(0.85);
-            const spriteCount = asset.config?.layers?.length || 0;
-            const timelineHeight = 66 + (spriteCount * 34);
-            const containerHeight = theatreTimelineContainerRef.current?.offsetHeight || 1000;
-            theatreResizable.setRatio(Math.max(0.65, 1 - (timelineHeight / containerHeight)));
+            // We no longer automatically resize timeline to fit all layers here
+            // to keep the UI predictable. Users can resize manually or use double-click.
         } else {
             mainLayoutResizable.setRatio(0.67);
             theatreResizable.setRatio(0.65);
         }
-    }, [isExpanded, asset.config?.layers?.length, mainLayoutResizable.setRatio, theatreResizable.setRatio]);
+    }, [isExpanded, mainLayoutResizable.setRatio, theatreResizable.setRatio]);
 
     // Restore TopBar contextual actions
     useEffect(() => {

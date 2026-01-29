@@ -25,6 +25,7 @@ export function useTheatreStage({
     isPlaying,
     onPlayPause,
     inputContext,
+    setInputContext,
     onTimelineArrow,
     onListArrow,
     userId
@@ -191,8 +192,16 @@ export function useTheatreStage({
             if (pending && pending.sprite === selectedSprite) {
                 const layer = theatreRef.current.layersByName.get(selectedSprite);
                 if (layer) {
-                    layer.x_offset = pending.x_offset;
-                    layer.y_offset = pending.y_offset;
+                    // check if scene has caught up
+                    if (Math.abs(layer.x_offset - pending.x_offset) < 0.1 && Math.abs(layer.y_offset - pending.y_offset) < 0.1) {
+                        log.debug(`[TheatreStage] Scene caught up to pending position for ${selectedSprite}. Clearing pending ref.`);
+                        pendingKeyboardPositionRef.current = null;
+                    } else {
+                        // Still behind, keep applying
+                        layer.x_offset = pending.x_offset;
+                        layer.y_offset = pending.y_offset;
+                        theatreRef.current.renderFrame(0);
+                    }
                 }
             }
             if (layerVisibility) {
@@ -254,12 +263,45 @@ export function useTheatreStage({
         const viewTop = Math.min(tl.y, br.y);
         const viewBottom = Math.max(tl.y, br.y);
 
-        const isVisible = !(spriteRight < viewLeft || spriteLeft > viewRight || spriteBottom < viewTop || spriteTop > viewBottom);
-        if (isVisible) return;
+        const isVerticallyVisible = !(spriteBottom < viewTop || spriteTop > viewBottom);
+        const isHorizontallyVisible = !(spriteRight < viewLeft || spriteLeft > viewRight);
 
+        if (isVerticallyVisible && isHorizontallyVisible) return;
+
+        // If it can be visible by just moving Left/Right (already vertically in view)
+        if (isVerticallyVisible) {
+            const targetPanX = canvas.width / 2 - spriteWorldX;
+            cameraController.setPan(targetPanX, cameraController.panY);
+            return;
+        }
+
+        // Not visible or vertically off-screen: Center horizontally and ZOOM OUT
+        // We keep current Pan Y as requested ("Don't center [vertically] anymore")
         const targetPanX = canvas.width / 2 - spriteWorldX;
-        const targetPanY = canvas.height / 2 - spriteWorldY;
-        cameraController.setPan(targetPanX, targetPanY);
+        const currentPanY = cameraController.panY;
+        const halfH = canvas.height / 2;
+
+        // We want: viewTop <= (spriteTop - padding) AND viewBottom >= (spriteBottom + padding)
+        // ViewTop = -halfH / zoom - panY + halfH
+        // ViewBottom = halfH / zoom - panY + halfH
+        const padding = 40;
+        const targetTop = spriteTop - padding;
+        const targetBottom = spriteBottom + padding;
+
+        const denomTop = -targetTop - currentPanY + halfH;
+        const denomBottom = targetBottom + currentPanY - halfH;
+
+        let targetZoom = cameraController.zoom;
+        const z1 = denomTop > 0 ? (halfH / denomTop) : Infinity;
+        const z2 = denomBottom > 0 ? (halfH / denomBottom) : Infinity;
+
+        // We only zoom OUT to fit, never zoom in automatically here to avoid jumpiness
+        targetZoom = Math.min(z1, z2, cameraController.zoom);
+
+        cameraController.setPan(targetPanX, currentPanY);
+        if (targetZoom < cameraController.zoom - 0.001) {
+            cameraController.setZoom(targetZoom);
+        }
     }, [cameraController]);
 
     useEffect(() => {
@@ -299,12 +341,10 @@ export function useTheatreStage({
             const handle = theatreRef.current.activeHandle;
             if (handle) {
                 if (handle.type === 'rotate') setCursorStyle('crosshair');
-                else if (handle.type === 'scale') {
-                    if (handle.id === 'tl' || handle.id === 'br') setCursorStyle('nwse-resize');
-                    else if (handle.id === 'tr' || handle.id === 'bl') setCursorStyle('nesw-resize');
-                    else if (handle.id === 'mt' || handle.id === 'mb') setCursorStyle('ns-resize');
-                    else if (handle.id === 'ml' || handle.id === 'mr') setCursorStyle('ew-resize');
-                }
+                else if (handle.id === 'tl' || handle.id === 'br') setCursorStyle('nwse-resize');
+                else if (handle.id === 'tr' || handle.id === 'bl') setCursorStyle('nesw-resize');
+                else if (handle.id === 'mt' || handle.id === 'mb') setCursorStyle('ns-resize');
+                else if (handle.id === 'ml' || handle.id === 'mr') setCursorStyle('ew-resize');
             } else setCursorStyle('grabbing');
         } else {
             const clicked = theatreRef.current.handleCanvasClick(x, y, e.shiftKey);
@@ -316,6 +356,12 @@ export function useTheatreStage({
                 if (onSpriteSelected) onSpriteSelected(null, []);
             }
         }
+
+        // Focus canvas to blur any active inputs and ensure keyboard events are handled correctly
+        if (canvasRef.current) canvasRef.current.focus();
+
+        // Switch context to theatre
+        if (setInputContext) setInputContext('vis');
     };
 
     const handleMouseMove = (e) => {
@@ -411,11 +457,21 @@ export function useTheatreStage({
                     const nextX = currentRelX + (dx * dist);
                     const nextY = currentRelY + (dy * dist);
 
+                    const newXOffset = nextX - (tf.x || 0);
+                    const newYOffset = nextY - (tf.y || 0);
+
                     pendingKeyboardPositionRef.current = {
-                        x_offset: nextX - (tf.x || 0),
-                        y_offset: nextY - (tf.y || 0),
+                        x_offset: newXOffset,
+                        y_offset: newYOffset,
                         sprite: selectedSprite
                     };
+
+                    // Direct Engine Update for snappiness
+                    layer.x_offset = newXOffset;
+                    layer.y_offset = newYOffset;
+                    theatreRef.current.renderFrame(0);
+
+                    console.log(`[Transform] ${selectedSprite} -> x:${nextX.toFixed(1)}, y:${nextY.toFixed(1)}, t:${theatreRef.current.elapsedTime.toFixed(2)}s`);
 
                     if (onSpritePositionChanged) onSpritePositionChanged(selectedSprite, nextX, nextY, theatreRef.current.elapsedTime);
                     recenterCameraOnSprite(selectedSprite);

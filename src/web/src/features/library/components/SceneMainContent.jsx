@@ -29,6 +29,7 @@ export function SceneMainContent({
     handleKeyframeSelect,
     handleKeyframeMove,
     handleKeyframeDelete,
+    handleLayerUpdate,
     selectedKeyframe,
     setInputContext,
     userId
@@ -41,7 +42,11 @@ export function SceneMainContent({
 
     return (
         <div ref={theatreTimelineContainerRef} className="scene-detail-visual-wrapper" data-testid="scene-detail-view">
-            <div className="scene-detail-theatre-container" style={{ flex: `1 1 ${theatreRatio * 100}%` }}>
+            <div
+                className="scene-detail-theatre-container"
+                style={{ flex: `1 1 ${theatreRatio * 100}%` }}
+                onMouseEnter={() => setInputContext('vis')}
+            >
                 <TheatreStage
                     style={{ flex: 1 }}
                     scene={asset.config}
@@ -61,6 +66,7 @@ export function SceneMainContent({
                     onAddSpriteRequested={() => setShowSpriteLibrary(true)}
                     selectedSprite={selectedImage !== 'original' ? selectedImage : null}
                     inputContext={inputContext}
+                    setInputContext={setInputContext}
                     onTimelineArrow={handleTimelineArrow}
                     onListArrow={handleListArrow}
                     onPlayPause={setIsPlaying}
@@ -92,6 +98,7 @@ export function SceneMainContent({
                     onKeyframeSelect={handleKeyframeSelect}
                     onKeyframeMove={handleKeyframeMove}
                     onKeyframeDelete={handleKeyframeDelete}
+                    onLayerUpdate={handleLayerUpdate}
                     onSelectLayer={handleSpriteSelectedWithTimelineSync}
                     onPlayPause={() => setIsPlaying(!isPlaying)}
                     isPlaying={isPlaying}

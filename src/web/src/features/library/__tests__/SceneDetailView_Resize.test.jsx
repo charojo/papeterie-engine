@@ -123,10 +123,11 @@ describe('SceneDetailView Resize Interactions', () => {
         await act(async () => {
             fireEvent.doubleClick(theatreHandle);
         });
-        expect(mockTheatreResizable.setRatio).toHaveBeenCalledWith(0.864);
+        // 1 - (153 / 1000) = 0.847
+        expect(mockTheatreResizable.setRatio).toHaveBeenCalledWith(0.847);
 
         // 2. Update mock state and RERENDER
-        mockTheatreResizable.ratio = 0.864;
+        mockTheatreResizable.ratio = 0.847;
         rerender(<SceneDetailView asset={mockAsset} refresh={vi.fn()} onDelete={vi.fn()} />);
 
         // 3. Second double click -> Restore (0.65)

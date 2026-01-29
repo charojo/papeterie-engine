@@ -39,11 +39,13 @@ vi.mock('../../../engine/Theatre', () => ({
             this.cameraZoom = 1.0;
             this.cameraPanX = 0;
             this.cameraPanY = 0;
+            this.scroll = 0;
+            this.elapsedTime = 0; // Initialize elapsedTime
             this.layersByName = new Map();
             // Mock a layer for 'boat' to prevent undefined errors in tests
             this.layersByName.set('boat', { setRotation: vi.fn(), rotation: 0 });
             this.setCropMode = vi.fn(); // Mock setCropMode
-            this.elapsedTime = 0; // Initialize elapsedTime
+            this.renderFrame = vi.fn();
 
             this.selectionManager = {
                 selectedSprites: new Set(),

@@ -23,7 +23,8 @@
 
 .timeline-relative-container {
     position: relative;
-    min-height: 100%;
+    overflow: hidden;
+    /* Clip the long playhead line */
 }
 
 
@@ -163,14 +164,13 @@
     /* Extends down */
     left: 50%;
     transform: translateX(-50%);
-    height: 10000px;
-    /* Hacky but effective to cover lanes below */
+    height: 1000vh;
+    /* Large enough but less prone to extreme stretch issues */
 }
 
 /* --- Lanes --- */
 .timeline-lanes {
     position: relative;
-    min-height: calc(100% - 28px);
 }
 
 
@@ -239,7 +239,7 @@
 }
 
 .timeline-item.selected {
-    box-shadow: 0 0 0 2px var(--color-focus);
+    box-shadow: 0 0 0 2px var(--color-selection-accent);
     z-index: 10;
 }
 

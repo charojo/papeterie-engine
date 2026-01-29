@@ -290,47 +290,45 @@ export class Theatre {
             return;
         }
 
+        log.info(`[THEATRE] Updating scene: ${newSceneData.name}`);
         this.sceneData = newSceneData;
-        log.debug(`[${this.sceneName}] Updating scene data... (${newSceneData?.layers?.length || 0} layers)`);
 
-        // Smart update: Sync layers with new config
-        const newLayerConfigs = newSceneData.layers || [];
-        const existingLayers = new Map();
-        this.layers.forEach(l => {
-            if (l.config.sprite_name) existingLayers.set(l.config.sprite_name, l);
-        });
-
+        // Efficiently update existing layers without recreating everything
         const newLayers = [];
+        const configLayers = newSceneData.layers || [];
 
-        for (const layerData of newLayerConfigs) {
-            const spriteName = layerData.sprite_name;
-            if (!spriteName) continue;
+        configLayers.sort((a, b) => (a.z_depth || 0) - (b.z_depth || 0));
 
-            let layer = existingLayers.get(spriteName);
-
-            if (layer) {
-                // Update existing layer in-place instead of recreating
-                // This prevents jitter during rapid config updates (e.g., keyboard movement)
-                layer.updateFromConfig(layerData);
+        for (const lConfig of configLayers) {
+            const existing = this.layersByName.get(lConfig.sprite_name);
+            if (existing) {
+                existing.updateFromConfig(lConfig);
+                newLayers.push(existing);
             } else {
-                const img = await this.assetLoader.loadSprite(spriteName, layerData.image_url);
+                // This part needs to load the image if it's a new layer
+                const img = await this.assetLoader.loadSprite(lConfig.sprite_name, lConfig.image_url);
                 if (!img) {
-                    log.warn('Failed to load new sprite from all paths', spriteName);
+                    log.warn('Failed to load new sprite from all paths', lConfig.sprite_name);
                     continue;
                 }
-                const config = await this.assetLoader.fetchAndMergeMetadata({ ...layerData }, img);
-                layer = new Layer(config, img);
+                const config = await this.assetLoader.fetchAndMergeMetadata({ ...lConfig }, img);
+                const layer = new Layer(config, img);
+                newLayers.push(layer);
             }
-            newLayers.push(layer);
         }
 
         this.layers = newLayers;
-        this.layers.sort((a, b) => a.z_depth - b.z_depth);
 
+        // Re-build layersByName map for consistency
         this.layersByName.clear();
         for (const layer of this.layers) {
-            this.layersByName.set(layer.config.sprite_name, layer);
+            if (layer.config.sprite_name) {
+                this.layersByName.set(layer.config.sprite_name, layer);
+            }
         }
+
+        // Force a redraw even if paused to reflect config changes immediately
+        this.renderFrame(0);
     }
 
     loop(timestamp) {
@@ -422,6 +420,11 @@ export class Theatre {
         const worldPos = this.screenToWorld(x, y);
         this.mouseX = worldPos.x;
         this.mouseY = worldPos.y;
+
+        // If in debug mode, redraw to update highlights/coordinates immediately
+        if (this.debugMode) {
+            this.renderFrame(0);
+        }
     }
 
     setLayerVisibility(name, visible) {

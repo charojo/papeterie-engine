@@ -36,7 +36,10 @@ export function LayerPickerPopup({
 }) {
     React.useEffect(() => {
         if (items.length > 0) {
-            logger.debug(`Popup shown: "${title}" with ${items.length} items`, items);
+            logger.info(`Popup opened: "${title}" with ${items.length} items.`, {
+                itemKeys: items.map(i => `${i.sprite?.sprite_name}:${i.type}:${i.behaviorIndex}`),
+                fullItems: items
+            });
         }
     }, [title, items]);
 
@@ -53,11 +56,11 @@ export function LayerPickerPopup({
             aria-label={title || "Layer Picker"}
         >
             {title && (
-                <div className="text-[10px] uppercase tracking-wider text-text-muted font-bold mb-1 px-2 py-1.5 border-b border-border/50 bg-surface rounded-t opacity-100 sticky top-0 z-10">
+                <div className="text-[9px] uppercase tracking-wider text-text-muted font-bold mb-1 px-2 py-1 border-b border-border/50 bg-surface rounded-t opacity-100 sticky top-0 z-10">
                     {title}
                 </div>
             )}
-            <div className="flex flex-col gap-0.5 overflow-y-auto custom-scrollbar">
+            <div className="flex flex-col gap-0.5 overflow-y-auto max-h-full custom-scrollbar pr-1">
                 {items.map((item, idx) => {
                     const selected = isSelected(item);
                     // Extract behavior info - also support base layers if they have an index (e.g. initial location)
@@ -126,7 +129,7 @@ export function LayerPickerPopup({
                             <div className={cn(
                                 "w-4 h-4 flex-shrink-0 flex items-center justify-center rounded-sm",
                                 selected ? "bg-white/10" : "bg-base shadow-inner border border-border/20"
-                            )} title={`Icon: ${iconName}`}>
+                            )}>
                                 <Icon
                                     name={iconName}
                                     size={14}

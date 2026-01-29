@@ -26,12 +26,11 @@ export function useBehaviorEditor(type, asset, selectedSprite, refresh, executeC
                 targetUpdateLocal = { ...asset.metadata, behaviors: newBehaviors };
                 updateAssetLocal('sprite', asset.name, targetUpdateLocal);
             } else {
-                const updatedConfigLocal = JSON.parse(JSON.stringify(asset.config));
-                const layer = (updatedConfigLocal.layers || []).find(l => l.sprite_name === targetSprite);
-                if (layer) {
-                    layer.behaviors = newBehaviors;
-                }
-                targetUpdateLocal = updatedConfigLocal;
+                const updatedLayers = (asset.config?.layers || []).map(l => {
+                    if (l.sprite_name !== targetSprite) return l;
+                    return { ...l, behaviors: newBehaviors };
+                });
+                targetUpdateLocal = { ...asset.config, layers: updatedLayers };
                 updateAssetLocal('scene', asset.name, targetUpdateLocal);
             }
         }
@@ -46,12 +45,11 @@ export function useBehaviorEditor(type, asset, selectedSprite, refresh, executeC
                     targetUpdate = { ...asset.metadata, behaviors: newBehaviors };
                 } else {
                     currentConfig = asset.config;
-                    const updatedConfig = JSON.parse(JSON.stringify(asset.config));
-                    const layer = (updatedConfig.layers || []).find(l => l.sprite_name === targetSprite);
-                    if (layer) {
-                        layer.behaviors = newBehaviors;
-                    }
-                    targetUpdate = updatedConfig;
+                    const updatedLayers = (asset.config?.layers || []).map(l => {
+                        if (l.sprite_name !== targetSprite) return l;
+                        return { ...l, behaviors: newBehaviors };
+                    });
+                    targetUpdate = { ...asset.config, layers: updatedLayers };
                 }
 
                 if (executeCommand) {

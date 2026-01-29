@@ -160,6 +160,7 @@ function App() {
   }, [selectedItem, lastSceneName, scenes, setSelectedItem, setView]);
 
   const updateAssetLocal = useCallback((type, assetName, newConfig) => {
+    console.log(`[App] updateAssetLocal: ${type}, ${assetName}`);
     if (type === 'sprite') {
       setSprites(prev => prev.map(s => s.name === assetName ? { ...s, metadata: newConfig } : s));
       if (selectedItem?.name === assetName && view === 'sprite-detail') {
@@ -168,6 +169,7 @@ function App() {
     } else {
       setScenes(prev => prev.map(s => s.name === assetName ? { ...s, config: newConfig } : s));
       if (selectedItem?.name === assetName && view === 'scene-detail') {
+        console.log(`[App] Updating selectedItem config for ${assetName}`);
         setSelectedItem(prev => ({ ...prev, config: newConfig }));
       }
     }

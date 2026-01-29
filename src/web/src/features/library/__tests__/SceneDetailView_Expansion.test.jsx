@@ -108,12 +108,11 @@ describe('SceneDetailView Expansion (Zen Mode)', () => {
         expect(mockMainResizable.setRatio).toHaveBeenCalledWith(0.85);
 
         // Theatre Ratio should minimize timeline logic
-        // Mock logic in effect: Target tracks = 2, header = 56, etc.
-        // targetPixels = 56 + (2*34) + 10 = 134.
-        // targetRatio = 1 - (134/1000) = 0.866
+        // targetPixels = 85 + (2*34) = 153.
+        // targetRatio = 1 - (153/1000) = 0.847
         expect(mockTheatreResizable.setRatio).toHaveBeenCalled();
-        const lastCall = mockTheatreResizable.setRatio.mock.calls[0][0];
-        expect(lastCall).toBeCloseTo(0.866, 2);
+        const lastCall = mockTheatreResizable.setRatio.mock.calls.at(-1)[0];
+        expect(lastCall).toBeCloseTo(0.847, 2);
     });
 
     it('restores ratios when isExpanded becomes false', async () => {

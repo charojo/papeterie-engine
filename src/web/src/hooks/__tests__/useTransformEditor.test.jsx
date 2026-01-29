@@ -173,6 +173,73 @@ describe('useTransformEditor', () => {
         expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('Moved keyframe'));
     });
 
+    it('performs optimistic updates during drag (commit=false)', async () => {
+        const mockUpdateAssetLocal = vi.fn();
+        const assetWithKeyframe = {
+            ...mockAsset,
+            config: {
+                layers: [{
+                    sprite_name: 'sprite1',
+                    behaviors: [{ type: 'location', time_offset: 1.0, x: 50, y: 50 }]
+                }]
+            }
+        };
+        const { result } = renderHook(() => useTransformEditor(assetWithKeyframe, mockRefresh, null, mockUpdateAssetLocal));
+
+        act(() => {
+            const index = result.current.handleKeyframeMove('sprite1', 0, 1.5, false);
+            expect(index).toBe(0); // Index shouldn't change without commit (no sort)
+        });
+
+        expect(mockUpdateAssetLocal).toHaveBeenCalledWith(
+            'scene',
+            'test-scene',
+            expect.objectContaining({
+                layers: [expect.objectContaining({
+                    behaviors: [expect.objectContaining({ time_offset: 1.5 })]
+                })]
+            })
+        );
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('returns new index after sorting on commit', async () => {
+        const mockUpdateAssetLocal = vi.fn();
+        const assetWithMultipleKeyframes = {
+            ...mockAsset,
+            config: {
+                layers: [{
+                    sprite_name: 'sprite1',
+                    behaviors: [
+                        { type: 'location', time_offset: 1.0, id: 'A' },
+                        { type: 'location', time_offset: 3.0, id: 'B' }
+                    ]
+                }]
+            }
+        };
+        const { result } = renderHook(() => useTransformEditor(assetWithMultipleKeyframes, mockRefresh, null, mockUpdateAssetLocal));
+
+        // Move B (index 1) to time 0.5 (should become index 0)
+        let newIndex;
+        await act(async () => {
+            newIndex = result.current.handleKeyframeMove('sprite1', 1, 0.5, true);
+        });
+
+        expect(newIndex).toBe(0);
+        expect(mockUpdateAssetLocal).toHaveBeenCalledWith(
+            'scene',
+            'test-scene',
+            expect.objectContaining({
+                layers: [expect.objectContaining({
+                    behaviors: [
+                        expect.objectContaining({ id: 'B', time_offset: 0.5 }),
+                        expect.objectContaining({ id: 'A', time_offset: 1.0 })
+                    ]
+                })]
+            })
+        );
+    });
+
     it('handles keyframe delete', async () => {
         const assetWithKeyframe = {
             ...mockAsset,

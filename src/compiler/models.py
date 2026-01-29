@@ -70,6 +70,9 @@ class BaseBehavior(BaseModel):
     type: BehaviorType
     enabled: bool = True
     coordinate: CoordinateType = Field(CoordinateType.Y, description="Property to affect")
+    time_offset: float = Field(
+        0.0, ge=0.0, description="Time in seconds when this behavior applies"
+    )
     llm_guidance: Optional[str] = Field(
         None,
         description="Original LLM-generated animation suggestion for this behavior",
@@ -136,9 +139,6 @@ class LocationBehavior(BaseBehavior):
     )
 
     # Timeline
-    time_offset: float = Field(
-        0.0, ge=0.0, description="Time in seconds when this position applies"
-    )
     interpolate: bool = Field(
         True, description="Whether to interpolate to this position from previous keyframe"
     )

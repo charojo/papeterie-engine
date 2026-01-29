@@ -95,8 +95,9 @@ export function TimelineRuler({
                         className="timeline-behavior-marker"
                         data-testid="time-offset-marker"
                         data-time={t}
-                        title={`Keyframe at ${t.toFixed(2)}s`}
                         style={{ left: `${t * zoom}px` }}
+                        /* aria-label is required for automated tests */
+                        aria-label={`Keyframe at ${t.toFixed(2)}s`}
                     >
                         <div className="marker-triangle" />
                     </div>

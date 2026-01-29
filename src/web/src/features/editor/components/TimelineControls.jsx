@@ -20,7 +20,7 @@ export function TimelineControls({
                     size="sm"
                     onClick={onPlayPause}
                     icon={isPlaying ? 'pause' : 'play'}
-                    title={isPlaying ? 'Pause Scene' : 'Play Scene'}
+                    aria-label={isPlaying ? 'Pause Scene' : 'Play Scene'}
                 />
                 <div className="flex items-center gap-1 text-xxs font-mono text-subtle">
                     <input
@@ -47,7 +47,7 @@ export function TimelineControls({
                     value={zoom}
                     onChange={(e) => setZoom(parseInt(e.target.value))}
                     className="timeline-zoom-slider"
-                    title={`Zoom: ${zoom}px/s`}
+                    aria-label={`Zoom: ${zoom}px/s`}
                 />
                 <Icon name="zoomIn" size={14} className="text-subtle" />
             </div>
@@ -57,7 +57,7 @@ export function TimelineControls({
                 size="sm"
                 onClick={onAddSpriteRequested}
                 icon="add"
-                title="Add Sprite to Scene"
+                aria-label="Add Sprite to Scene"
             >
                 Add Sprite
             </Button>

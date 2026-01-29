@@ -165,4 +165,40 @@ describe('useAssetController', () => {
         expect(JSON.parse(updateCall[1].body)).toEqual(newConfig);
         expect(mockRefresh).toHaveBeenCalled();
     });
+
+    it('handles forced selection', async () => {
+        const { result } = renderHook(() =>
+            useAssetController('scene', mockAsset, mockRefresh, null)
+        );
+
+        // Clear default selection to be deterministic
+        await act(async () => {
+            result.current.handleClearSelection();
+        });
+        expect(result.current.selectedImage).toBe('original');
+
+        // Select spriteA initially
+        await act(async () => {
+            await result.current.handleSpriteSelected('spriteA');
+        });
+        expect(result.current.selectedImage).toBe('spriteA');
+
+        // Select spriteA again WITHOUT force -> should toggle OFF (to 'original')
+        await act(async () => {
+            await result.current.handleSpriteSelected('spriteA');
+        });
+        expect(result.current.selectedImage).toBe('original');
+
+        // Select spriteA again
+        await act(async () => {
+            await result.current.handleSpriteSelected('spriteA');
+        });
+        expect(result.current.selectedImage).toBe('spriteA');
+
+        // Select spriteA with FORCE -> should stay 'spriteA'
+        await act(async () => {
+            await result.current.handleSpriteSelected('spriteA', null, true);
+        });
+        expect(result.current.selectedImage).toBe('spriteA');
+    });
 });

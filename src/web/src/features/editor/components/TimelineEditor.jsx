@@ -17,6 +17,7 @@ export function TimelineEditor({
     onKeyframeSelect,
     onKeyframeMove,
     onKeyframeDelete,
+    onLayerUpdate,
     onTimeChange,
     onPlayPause,
     isPlaying = false,
@@ -43,6 +44,8 @@ export function TimelineEditor({
         handleItemHover,
         handleItemHoverEnd,
         handlePopupMouseEnter,
+        isPopupDismissed,
+        setIsPopupDismissed,
         scrollInfo
     } = useTimelineEditor({
         layers,
@@ -76,7 +79,7 @@ export function TimelineEditor({
                 onClick={handleTimelineClick}
                 aria-label="Timeline Editor"
             >
-                <div className="timeline-relative-container min-h-full" style={{ minWidth: '100%', width: 'fit-content' }}>
+                <div className="timeline-relative-container" style={{ minWidth: '100%', width: 'fit-content' }}>
                     <TimelineRuler
                         duration={duration}
                         zoom={zoom}
@@ -102,7 +105,7 @@ export function TimelineEditor({
                                 onSelectLayer={onSelectLayer}
                                 onKeyframeSelect={onKeyframeSelect}
                                 onKeyframeMove={onKeyframeMove}
-                                onKeyframeDelete={onKeyframeDelete}
+                                onLayerUpdate={onLayerUpdate}
                                 laneRef={el => laneRefs.current[z] = el}
                                 HEADER_WIDTH={HEADER_WIDTH}
                                 skipScrollRef={skipScrollRef}
@@ -115,53 +118,50 @@ export function TimelineEditor({
                     </div>
 
                     {(() => {
-                        if (!hoveredItems) return null;
+                        if (!hoveredItems || isPopupDismissed) return null;
 
                         const { scrollTop, clientHeight } = scrollInfo;
                         const RULER_HEIGHT = 28;
                         const ITEM_HEIGHT = 34; // Each lane height
-                        const VISIBLE_TOP = scrollTop + RULER_HEIGHT;
-                        const VIEWPORT_BOTTOM = scrollTop + clientHeight;
+                        const POPUP_MARGIN = 2; // 2px gap from edges
+                        const VIEWPORT_TOP = scrollTop + POPUP_MARGIN;
+                        const VIEWPORT_BOTTOM = scrollTop + clientHeight - POPUP_MARGIN;
 
                         let popupTop;
                         let popupHeight;
 
-                        if (hoveredItems.items.length <= 2) {
+                        const allItems = hoveredItems.items;
+                        const itemCount = allItems.length;
+
+                        // Precise measurements: Header(26px) + Rows(28px) + Padding(8px) + Gap(2px)
+                        const estimatedHeaderH = 26;
+                        const estimatedRowH = 28;
+                        const estimatedPadding = 8;
+                        const popupTargetH = estimatedHeaderH + (itemCount * estimatedRowH) + estimatedPadding;
+
+                        // MAX height should be viewport - small gaps
+                        const maxPossibleH = clientHeight - (POPUP_MARGIN * 2);
+
+                        if (itemCount <= 2) {
                             // Adaptive Centering Mode (1-2 items)
-                            // Standard popup height for 1-2 items + title header
-                            const estimatedHeaderH = 26;
-                            const estimatedRowH = 28;
-                            const estimatedTotalH = estimatedHeaderH + (hoveredItems.items.length * estimatedRowH) + 12; // padding/gap
-
-                            // laneCenterY relative to timeline-relative-container (includes ruler)
                             const laneCenterY = RULER_HEIGHT + (hoveredItems.laneIndex * ITEM_HEIGHT) + (ITEM_HEIGHT / 2);
+                            const targetTop = laneCenterY - (popupTargetH / 2);
 
-                            // Calculate target top to be centered
-                            const targetTop = laneCenterY - (estimatedTotalH / 2);
-
-                            // Clamp logic: never above ruler, never below viewport bottom
-                            popupTop = Math.max(VISIBLE_TOP, Math.min(VIEWPORT_BOTTOM - estimatedTotalH - 4, targetTop));
-                            popupHeight = estimatedTotalH;
+                            // Clamp logic: use the 2px viewport margins
+                            popupTop = Math.max(VIEWPORT_TOP, Math.min(VIEWPORT_BOTTOM - popupTargetH, targetTop));
+                            popupHeight = Math.min(popupTargetH, maxPossibleH);
                         } else {
                             // Full-Height Mode (3+ items)
-                            // Start exactly below the sticky ruler and fill to bottom
-                            popupTop = VISIBLE_TOP;
-                            popupHeight = Math.max(100, VIEWPORT_BOTTOM - popupTop - 4); // 4px bottom margin
+                            // Centering but with viewport limit
+                            const laneCenterY = RULER_HEIGHT + (hoveredItems.laneIndex * ITEM_HEIGHT) + (ITEM_HEIGHT / 2);
+                            const targetTop = laneCenterY - (Math.min(popupTargetH, maxPossibleH) / 2);
+                            popupTop = Math.max(VIEWPORT_TOP, Math.min(VIEWPORT_BOTTOM - 100, targetTop));
+                            popupHeight = Math.min(popupTargetH, maxPossibleH, VIEWPORT_BOTTOM - popupTop);
                         }
 
                         const ITEM_WIDTH = 24;
                         const anchorRight = (hoveredItems.time * zoom) + (hoveredItems.itemWidth || ITEM_WIDTH) + HEADER_WIDTH;
                         const popupLeft = anchorRight;
-
-                        // RESTORED DEBUG LOGS
-                        console.log(`[Timeline Popup Debug]
-  RulerEndH: ${RULER_HEIGHT}
-  PopupStartH: ${popupTop.toFixed(1)}
-  ThumbRightX: ${anchorRight.toFixed(1)}
-  PopupLeftX: ${popupLeft.toFixed(1)}
-  ScrollTop: ${scrollTop.toFixed(1)}
-  VisibleTop: ${VISIBLE_TOP.toFixed(1)}
-  ItemsCount: ${hoveredItems.items.length}`);
 
                         return (
                             <div
@@ -169,23 +169,19 @@ export function TimelineEditor({
                                 style={{
                                     left: `${popupLeft}px`,
                                     top: `${popupTop}px`,
-                                    height: hoveredItems.items.length > 2 ? `${popupHeight}px` : 'auto',
+                                    height: itemCount > 2 ? `${popupHeight}px` : 'auto',
                                     maxHeight: `${popupHeight}px`,
-                                    minWidth: '160px',
-                                    maxWidth: '400px',
+                                    minWidth: '180px',
+                                    maxWidth: '450px',
                                     width: 'auto'
                                 }}
                             >
                                 <LayerPickerPopup
-                                    title={`Layer ${hoveredItems.z}: ${hoveredItems.items.length} Sprites`}
-                                    items={hoveredItems.items.filter((item, _, self) => {
-                                        if (item.type !== 'base') return true;
-                                        // Hide base item if there's any behavior for the same sprite at this same time overlap
-                                        return !self.some(other =>
-                                            other.type === 'behavior' &&
-                                            other.sprite?.sprite_name === item.sprite?.sprite_name
-                                        );
-                                    })}
+                                    title={itemCount > 1
+                                        ? `Layer ${hoveredItems.z}: ${itemCount} Items`
+                                        : `Layer ${hoveredItems.z}: ${allItems[0]?.sprite?.sprite_name || 'Sprite'}`
+                                    }
+                                    items={allItems}
                                     className="pointer-events-auto flex-1 min-h-0"
                                     style={{
                                         width: '100%',
@@ -196,11 +192,11 @@ export function TimelineEditor({
                                         : (selectedLayer === item.sprite.sprite_name && item.type === 'base')
                                     }
                                     onSelect={(item) => {
-                                        // Always run the core sprite selection logic
-                                        onSelectLayer(item.sprite.sprite_name);
-
-                                        if (item.type !== 'base') {
-                                            // Then focus the behavior if applicable
+                                        setIsPopupDismissed(true);
+                                        if (item.type === 'base') {
+                                            onSelectLayer(item.sprite.sprite_name);
+                                        } else {
+                                            // onKeyframeSelect already calls onSelectLayer internally via handleKeyframeSelect
                                             onKeyframeSelect(item.sprite.sprite_name, item.behaviorIndex, item.time);
                                         }
                                     }}

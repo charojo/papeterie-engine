@@ -21,6 +21,7 @@ export function TheatreStage({
     debugMode,
     layerVisibility,
     inputContext,
+    setInputContext,
     onTimelineArrow,
     onListArrow,
     userId,
@@ -70,6 +71,7 @@ export function TheatreStage({
         isPlaying,
         onPlayPause,
         inputContext,
+        setInputContext,
         onTimelineArrow,
         onListArrow,
         userId
@@ -81,6 +83,7 @@ export function TheatreStage({
                 ref={canvasRef}
                 className="theatre-canvas"
                 style={{ cursor: cursorStyle }}
+                tabIndex={0}
                 onMouseDown={handleMouseDown}
                 onMouseMove={handleMouseMove}
                 onMouseUp={handleMouseUp}

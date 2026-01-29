@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Icon } from '../../../ui/typography/Icon';
 import { Button } from '../../../ui/layout/Button';
 import { BehaviorTypes, CoordinateTypes, createDefaultBehavior } from './BehaviorConstants';
@@ -150,6 +150,22 @@ function BehaviorCard({ behavior, _index, onChange, onRemove, onSelect, readOnly
     const [expanded, setExpanded] = useState(false);
     const [soundOptions, setSoundOptions] = useState([]);
     const [showSoundPicker, setShowSoundPicker] = useState(false);
+
+    // Debug log for behavior changes - only log if data actually changed
+    const prevBehaviorRef = useRef();
+    useEffect(() => {
+        const hasChanged = JSON.stringify(prevBehaviorRef.current) !== JSON.stringify(behavior);
+        if (hasChanged) {
+            let logMsg = `[Behavior] ${behavior.type} updated`;
+            if (behavior.type === 'location') {
+                logMsg += `: x:${Math.round(behavior.x || 0)}, y:${Math.round(behavior.y || 0)}, @${(behavior.time_offset || 0).toFixed(2)}s`;
+            } else if (behavior.time_offset !== undefined) {
+                logMsg += `: @${behavior.time_offset.toFixed(2)}s`;
+            }
+            console.log(logMsg, behavior);
+            prevBehaviorRef.current = behavior;
+        }
+    }, [behavior]);
 
     // Auto-expand when highlighted via timeline selection
     useEffect(() => {

@@ -2,41 +2,46 @@ import fs from 'fs';
 import path from 'path';
 
 /**
+ * Ensures the app is finished loading, handles login, and waits for the app container.
+ * @param {import('@playwright/test').Page} page
+ */
+export async function ensureAppLoaded(page) {
+    console.log('[ensureAppLoaded] Waiting for app initialization (spinner)...');
+
+    try {
+        await page.waitForSelector('.animate-spin', { state: 'detached', timeout: 15000 });
+        console.log('[ensureAppLoaded] Spinner detached.');
+    } catch (e) {
+        console.log('[ensureAppLoaded] Spinner did not detach (or was never present):', e.message);
+    }
+
+    // Handle Login (if present)
+    const loginButton = page.getByRole('button', { name: 'Enter Local Theater' });
+    if (await loginButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+        console.log('[ensureAppLoaded] Login button found. Clicking "Enter Local Theater"...');
+        await loginButton.click();
+        // Wait for login transition
+        await page.waitForTimeout(1000);
+    } else {
+        console.log('[ensureAppLoaded] Login button not visible. Assuming already logged in.');
+    }
+
+    // Ensure App Shell is loaded
+    console.log('[ensureAppLoaded] Waiting for .app-container...');
+    try {
+        await page.waitForSelector('.app-container', { timeout: 15000 });
+        console.log('[ensureAppLoaded] .app-container found.');
+    } catch (e) {
+        throw new Error(`Timed out waiting for .app-container. The App Shell failed to load within 15s. Original error: ${e.message}`);
+    }
+}
+
+/**
  * Ensures at least one scene exists. If not, creates a dummy scene.
  * @param {import('@playwright/test').Page} page 
  */
 export async function ensureSceneExists(page) {
-    // 0. Wait for App Initialization
-    // 0. Wait for App Initialization
-    console.log('[ensureSceneExists] Waiting for app initialization (spinner)...');
-
-    try {
-        await page.waitForSelector('.animate-spin', { state: 'detached', timeout: 15000 });
-        console.log('[ensureSceneExists] Spinner detached.');
-    } catch (e) {
-        console.log('[ensureSceneExists] Spinner did not detach (or was never present):', e.message);
-    }
-
-    // 0.5 Handle Login (if present)
-    const loginButton = page.getByRole('button', { name: 'Enter Local Theater' });
-    if (await loginButton.isVisible({ timeout: 5000 }).catch(() => false)) {
-        console.log('[ensureSceneExists] Login button found. Clicking "Enter Local Theater"...');
-        await loginButton.click();
-
-        // Wait for login transition
-        await page.waitForTimeout(1000);
-    } else {
-        console.log('[ensureSceneExists] Login button not visible. Assuming already logged in.');
-    }
-
-    // Ensure App Shell is loaded
-    console.log('[ensureSceneExists] Waiting for .app-container...');
-    try {
-        await page.waitForSelector('.app-container', { timeout: 15000 });
-        console.log('[ensureSceneExists] .app-container found.');
-    } catch (e) {
-        throw new Error(`Timed out waiting for .app-container. The App Shell failed to load within 15s. Original error: ${e.message}`);
-    }
+    await ensureAppLoaded(page);
 
     // 4. Try to find a scene. 
     // If we are already in a scene detail view, we are good.
@@ -126,21 +131,6 @@ export async function ensureSceneExists(page) {
         throw new Error(`Timed out waiting for scene detail view after creation. Expected canvas, [data-testid="scene-detail-view"], or [data-testid="sprite-review-proceed"] to appear. Original error: ${e.message}`);
     }
 
-    /*
-    // Ensure we are back at the landing page for consistency in tests
-    if (!page.url().endsWith('/') && !page.url().includes('scene-selection')) {
-        console.log('Navigating back to root/landing...');
-        await page.goto('/');
-
-        // Handle login again if it kicks us out
-        const loginButton = page.getByRole('button', { name: 'Enter Local Theater' });
-        if (await loginButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-            await loginButton.click();
-        }
-    }
-    */
-
-    // Clean up dummy file
     // Clean up dummy file
     try {
         fs.unlinkSync(filePath);
@@ -158,17 +148,13 @@ export async function ensureSceneExists(page) {
 export async function ensureSceneWithSpecificNameExists(page, sceneName) {
     console.log(`[ensureSceneWithSpecificNameExists] Checking for scene: ${sceneName}`);
 
-    // check if valid scene name (no spaces, lowercase)
-    // The app might enforce constraints, but for now we assume input is valid or we sanitize it if needed.
-    // Ideally we match what the app expects.
+    await ensureAppLoaded(page);
 
     // 1. Check if we are in list view and if the scene exists
-    // We assume we are NOT in detail view for this check, or we might need to go to list first.
-    // Let's ensure we are at the list view.
     await goToSceneList(page);
 
     const sceneItem = page.locator(`[data-testid="item-${sceneName}"]`);
-    if (await sceneItem.isVisible({ timeout: 3000 }).catch(() => false)) {
+    if (await sceneItem.isVisible({ timeout: 5000 }).catch(() => false)) {
         console.log(`[ensureSceneWithSpecificNameExists] Scene "${sceneName}" found. Clicking it...`);
         await sceneItem.click();
         await page.waitForSelector('canvas, [data-testid="scene-detail-view"]', { timeout: 15000 });
@@ -188,7 +174,7 @@ export async function ensureSceneWithSpecificNameExists(page, sceneName) {
     // 4. Fill form
     await page.fill('#scene-name', sceneName);
 
-    // 5. Create dummy 1x1 PNG if needed (borrowing logic from ensureSceneExists)
+    // 5. Create dummy 1x1 PNG
     const dummyPngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     const filePath = path.join(process.cwd(), 'temp-scene-check.png');
     fs.writeFileSync(filePath, Buffer.from(dummyPngBase64, 'base64'));
@@ -222,8 +208,15 @@ export async function ensureSceneWithSpecificNameExists(page, sceneName) {
  * @param {import('@playwright/test').Page} page
  */
 export async function goToSceneList(page) {
-    const isDetailView = await page.locator('canvas, .scene-detail-visual-wrapper').isVisible().catch(() => false);
-    if (!isDetailView) return;
+    const isDetailView = await page.locator('canvas, .scene-detail-visual-wrapper').isVisible({ timeout: 3000 }).catch(() => false);
+    if (!isDetailView) {
+        // We might be on landing page, ensure we click "Open Scene" if welcome visible
+        const openSceneBtn = page.locator('[data-testid="welcome-open-scene"]');
+        if (await openSceneBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+            await openSceneBtn.click();
+        }
+        return;
+    };
 
     console.log('[goToSceneList] In detail view, navigating back to list...');
     const backBtn = page.locator('button[title="Create/Open a Scene"]');
@@ -231,8 +224,8 @@ export async function goToSceneList(page) {
         await backBtn.click();
         await page.waitForSelector('[data-testid^="item-"]', { timeout: 10000 });
     } else {
-        // Fallback: Logo or just try navigating to /
         await page.goto('/');
+        await ensureAppLoaded(page);
     }
 }
 
@@ -241,21 +234,20 @@ export async function goToSceneList(page) {
  * @param {import('@playwright/test').Page} page
  */
 export async function openFirstScene(page) {
-    // Check if we are already in scene detail view
     const isDetailView = await page.locator('canvas').isVisible().catch(() => false);
     if (isDetailView) {
         console.log('[openFirstScene] Already in detail view.');
         return;
     }
 
-    // Check if we are in list view
     const sceneItem = page.locator('[data-testid^="item-"]').first();
-    if (await sceneItem.isVisible()) {
+    if (await sceneItem.isVisible({ timeout: 5000 }).catch(() => false)) {
         console.log('[openFirstScene] In list view, clicking first item...');
         await sceneItem.click();
-        // Wait for usage
         await page.waitForSelector('canvas', { timeout: 15000 });
     } else {
-        console.warn('[openFirstScene] Neither canvas nor scene list item found. Might require ensureSceneExists() first.');
+        console.warn('[openFirstScene] Neither canvas nor scene list item found.');
+        await ensureSceneExists(page);
+        await openFirstScene(page);
     }
 }

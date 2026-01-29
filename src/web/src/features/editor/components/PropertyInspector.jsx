@@ -135,6 +135,18 @@ export function PropertyInspector({
                             />
                         </div>
 
+                        {behavior.type !== 'background' && (
+                            <FormRow label="Time Offset">
+                                <Input
+                                    type="number"
+                                    value={behavior.time_offset ?? 0}
+                                    onChange={(e) => handleBehaviorChange(idx, 'time_offset', parseFloat(e.target.value))}
+                                    step={0.1}
+                                    aria-label="Time Offset"
+                                />
+                            </FormRow>
+                        )}
+
                         {behavior.type === 'oscillate' && (
                             <div className="grid grid-cols-2 gap-2">
                                 <FormRow label="Frequency">

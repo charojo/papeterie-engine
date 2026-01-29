@@ -47,7 +47,7 @@ describe('TimelineEditor Extended Interactions', () => {
         // Initial zoom 20. 20 * 1.1 = 22
         fireEvent.wheel(container, { deltaY: -100, ctrlKey: true });
 
-        const slider = screen.getByTitle(/Zoom:/);
+        const slider = screen.getByLabelText(/Zoom:/);
         expect(slider.value).toBe("22");
     });
 
@@ -57,7 +57,7 @@ describe('TimelineEditor Extended Interactions', () => {
 
         fireEvent.wheel(container, { deltaY: -100, ctrlKey: false });
 
-        const slider = screen.getByTitle(/Zoom:/);
+        const slider = screen.getByLabelText(/Zoom:/);
         expect(slider.value).toBe("20"); // Default
     });
 
@@ -87,7 +87,7 @@ describe('TimelineEditor Extended Interactions', () => {
 
         // Items at 5s * 20px = 100px. Header=30, Padding=40. Total X = 170.
         // Find a keyframe card to hover
-        const cardA = screen.getByTitle(/Behavior: A/);
+        const cardA = screen.getByLabelText(/Behavior: A/);
 
         // Hover over the card
         act(() => {
@@ -110,7 +110,7 @@ describe('TimelineEditor Extended Interactions', () => {
 
         render(<TimelineEditor {...defaultProps} layers={layers} />);
         const container = screen.getByTestId('timeline-container');
-        const keyframe = screen.getByTitle(/Behavior: A.*Time:5s/);
+        const keyframe = screen.getByLabelText(/Behavior: A.*Time:5s/);
 
         // Mock scrollable container
         Object.defineProperty(container, 'scrollTop', { value: 100, writable: true });
@@ -145,7 +145,7 @@ describe('TimelineEditor Extended Interactions', () => {
 
         render(<TimelineEditor {...defaultProps} layers={layers} />);
         const container = screen.getByTestId('timeline-container');
-        const keyframe = screen.getByTitle(/Behavior: A.*Time:5s/);
+        const keyframe = screen.getByLabelText(/Behavior: A.*Time:5s/);
 
         Object.defineProperty(container, 'scrollTop', { value: 0, writable: true });
         vi.spyOn(container, 'getBoundingClientRect').mockReturnValue({
