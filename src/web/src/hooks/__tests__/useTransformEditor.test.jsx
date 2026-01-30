@@ -198,6 +198,11 @@ describe('useTransformEditor', () => {
                 layers: [expect.objectContaining({
                     behaviors: [expect.objectContaining({ time_offset: 1.5 })]
                 })]
+            }),
+            expect.objectContaining({
+                action: 'move-drag',
+                layer: 'sprite1',
+                t: '1.50'
             })
         );
         expect(fetch).not.toHaveBeenCalled();
@@ -236,6 +241,11 @@ describe('useTransformEditor', () => {
                         expect.objectContaining({ id: 'A', time_offset: 1.0 })
                     ]
                 })]
+            }),
+            expect.objectContaining({
+                action: 'move-commit',
+                layer: 'sprite1',
+                t: '0.50'
             })
         );
     });

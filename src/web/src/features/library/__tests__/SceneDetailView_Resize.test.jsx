@@ -113,7 +113,7 @@ describe('SceneDetailView Resize Interactions', () => {
         const containerHeight = 1000;
         vi.spyOn(window.HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(containerHeight);
 
-        const { rerender } = render(<SceneDetailView asset={mockAsset} refresh={vi.fn()} onDelete={vi.fn()} />);
+        render(<SceneDetailView asset={mockAsset} refresh={vi.fn()} onDelete={vi.fn()} />);
 
         const theatreHandle = screen.getByTitle(/Drag to resize theatre vs timeline/i);
 
@@ -126,14 +126,12 @@ describe('SceneDetailView Resize Interactions', () => {
         // 1 - (153 / 1000) = 0.847
         expect(mockTheatreResizable.setRatio).toHaveBeenCalledWith(0.847);
 
-        // 2. Update mock state and RERENDER
-        mockTheatreResizable.ratio = 0.847;
-        rerender(<SceneDetailView asset={mockAsset} refresh={vi.fn()} onDelete={vi.fn()} />);
-
-        // 3. Second double click -> Restore (0.65)
+        // 3. Second double click -> Restore (to fitRatio)
+        // With 3 layers: CHROMES(85) + 3*LANE_H(34) = 187
+        // targetFitRatio = 1 - (187 / 1000) = 0.813
         await act(async () => {
             fireEvent.doubleClick(theatreHandle);
         });
-        expect(mockTheatreResizable.setRatio).toHaveBeenCalledWith(0.65);
+        expect(mockTheatreResizable.setRatio).toHaveBeenCalledWith(0.813);
     });
 });

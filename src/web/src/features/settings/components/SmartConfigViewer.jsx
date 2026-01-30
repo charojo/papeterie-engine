@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Button } from '../../../ui/layout/Button';
 
 // Helper to render JSON with auto-scroll focus
-export function SmartConfigViewer({ configData, selectedImage, type, scrollContainerRef }) {
+export function SmartConfigViewer({ configData, selectedImage, type, scrollContainerRef, onSelect }) {
     // containerRef is now passed from parent
     const fallbackRef = useRef(null);
     const containerRef = scrollContainerRef || fallbackRef;
@@ -65,7 +65,20 @@ export function SmartConfigViewer({ configData, selectedImage, type, scrollConta
                             className={`json-layer-item ${layer.sprite_name === selectedImage ? 'selected' : ''}`}
                         >
                             <div className="text-subtle mb-1 text-primary" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <span>{`[${idx}] ${layer.sprite_name}`}</span>
+                                <span
+                                    onClick={() => onSelect && onSelect(layer.sprite_name)}
+                                    style={{
+                                        cursor: onSelect ? 'pointer' : 'default',
+                                        textDecoration: onSelect ? 'underline' : 'none',
+                                        textUnderlineOffset: '2px',
+                                        opacity: 0.8
+                                    }}
+                                    onMouseOver={(e) => { if (onSelect) e.currentTarget.style.opacity = '1'; }}
+                                    onMouseOut={(e) => { if (onSelect) e.currentTarget.style.opacity = '0.8'; }}
+                                    title={onSelect ? `Select ${layer.sprite_name}` : ''}
+                                >
+                                    {`[${idx}] ${layer.sprite_name}`}
+                                </span>
                                 <Button
                                     variant="icon"
                                     icon="copy" // Assuming 'copy' icon exists or will default to something

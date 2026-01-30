@@ -155,6 +155,6 @@ describe('SceneDetailView Expansion (Zen Mode)', () => {
 
         // Verify restoration
         expect(mockMainResizable.setRatio).toHaveBeenCalledWith(0.67);
-        expect(mockTheatreResizable.setRatio).toHaveBeenCalledWith(0.65);
+        expect(mockTheatreResizable.setRatio).toHaveBeenCalledWith(0.915); // Dynamic fitRatio: 1 - (85/1000)
     });
 });

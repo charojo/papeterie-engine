@@ -53,11 +53,16 @@ export class SceneRenderer {
         this.applyCameraTransform(width, height, cameraZoom, cameraPanX, cameraPanY);
 
         // Draw regular layers and collect telemetry
-        const { telemetry, selectedLayer, selectedEnvLayer } = this.drawLayers(dt, width, height, false, state); // No backgrounds
+        const { telemetry, selectedLayers } = this.drawLayers(dt, width, height, false, state); // No backgrounds
 
-        // Draw selected layer on top
-        if (selectedLayer) {
-            this.drawSelectedLayer(selectedLayer, selectedEnvLayer, width, height, telemetry, scroll, elapsedTime, isCropMode);
+        // Draw ALL selected layers on top
+        for (const layer of selectedLayers) {
+            let envLayer = null;
+            if (layer.environmental_reaction) {
+                const targetName = layer.environmental_reaction.target_sprite_name;
+                envLayer = state.layersByName ? state.layersByName.get(targetName) : null;
+            }
+            this.drawSelectedLayer(layer, envLayer, width, height, telemetry, scroll, elapsedTime, isCropMode);
         }
 
         // --- VISUAL DEBUG: Draw Environmental Interaction Points (Front-most) ---
@@ -108,24 +113,21 @@ export class SceneRenderer {
         const { layers, scroll, elapsedTime, isPaused, isCropMode, soloSprite, selectionManager, layersByName } = state;
 
         const telemetry = [];
-        let selectedLayer = null;
-        let selectedEnvLayer = null;
+        const selectedLayers = [];
 
-        const currentSelection = selectionManager.getSelected();
+        // Check for selectedSprites set (multi-select) or fall back to single selection
+        const selectionSet = selectionManager.selectedSprites || new Set();
+        const singleSelected = selectionSet.size === 0 ? selectionManager.getSelected() : null;
 
         for (const layer of layers) {
             // Filter by background status if requested
             if (backgroundOnly === true && !layer.is_background) continue;
             if (backgroundOnly === false && layer.is_background) continue;
 
-            const isSelected = currentSelection === layer.config.sprite_name;
+            const isSelected = selectionSet.has(layer.config.sprite_name) || (singleSelected === layer.config.sprite_name);
 
             if (isSelected) {
-                selectedLayer = layer;
-                if (layer.environmental_reaction) {
-                    const targetName = layer.environmental_reaction.target_sprite_name;
-                    selectedEnvLayer = layersByName ? layersByName.get(targetName) : null;
-                }
+                selectedLayers.push(layer);
                 continue;
             }
 
@@ -187,7 +189,7 @@ export class SceneRenderer {
             });
         }
 
-        return { telemetry, selectedLayer, selectedEnvLayer };
+        return { telemetry, selectedLayers };
     }
 
     drawSelectedLayer(selectedLayer, selectedEnvLayer, width, height, telemetry, scroll, elapsedTime, isCropMode) {

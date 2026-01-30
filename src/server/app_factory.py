@@ -1,6 +1,8 @@
+import traceback
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.config import ASSETS_DIR, LOGS_DIR
@@ -54,5 +56,24 @@ def create_app() -> FastAPI:
     @app.get("/")
     async def root():
         return {"message": "Papeterie Engine API is running"}
+
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(request: Request, exc: HTTPException):
+        """Sanitize HTTP exceptions to avoid leaking details."""
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail},
+        )
+
+    @app.exception_handler(Exception)
+    async def global_exception_handler(request: Request, exc: Exception):
+        """Catch-all exception handler to prevent traceback leakage."""
+        logger.error(f"Unhandled error: {exc}\n{traceback.format_exc()}")
+        return JSONResponse(
+            status_code=500,
+            content={
+                "detail": "Internal Server Error. Please contact support if the issue persists."
+            },
+        )
 
     return app

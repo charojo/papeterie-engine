@@ -159,8 +159,20 @@ function App() {
     setView('scene-detail');
   }, [selectedItem, lastSceneName, scenes, setSelectedItem, setView]);
 
-  const updateAssetLocal = useCallback((type, assetName, newConfig) => {
-    console.log(`[App] updateAssetLocal: ${type}, ${assetName}`);
+  const updateAssetLocal = useCallback((type, assetName, newConfig, details = null) => {
+    let detailStr = '';
+    if (details) {
+      const parts = [];
+      if (details.x !== undefined) parts.push(`x:${details.x}`);
+      if (details.y !== undefined) parts.push(`y:${details.y}`);
+      if (details.t !== undefined) parts.push(`t:${details.t}`);
+      if (details.rotation !== undefined) parts.push(`rot:${details.rotation}`);
+      if (details.scale !== undefined) parts.push(`scale:${details.scale}`);
+      if (details.layer) parts.push(`layer:${details.layer}`);
+      if (details.action) parts.push(`action:${details.action}`);
+      if (parts.length > 0) detailStr = ` | ${parts.join(', ')}`;
+    }
+    console.log(`[App] updateAssetLocal: ${type}, ${assetName}${detailStr}`);
     if (type === 'sprite') {
       setSprites(prev => prev.map(s => s.name === assetName ? { ...s, metadata: newConfig } : s));
       if (selectedItem?.name === assetName && view === 'sprite-detail') {
@@ -169,7 +181,7 @@ function App() {
     } else {
       setScenes(prev => prev.map(s => s.name === assetName ? { ...s, config: newConfig } : s));
       if (selectedItem?.name === assetName && view === 'scene-detail') {
-        console.log(`[App] Updating selectedItem config for ${assetName}`);
+        console.log(`[App] Updating selectedItem config for ${assetName}${detailStr}`);
         setSelectedItem(prev => ({ ...prev, config: newConfig }));
       }
     }

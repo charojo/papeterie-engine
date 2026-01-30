@@ -96,7 +96,7 @@ export function SceneConfigPanel({
                 </Button>
             </div>
 
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 overflow-hidden flex flex-col">
                 {activeTab === 'sprites' && (
                     <div
                         className="h-full"
@@ -156,6 +156,7 @@ export function SceneConfigPanel({
                                 selectedImage={selectedImage}
                                 type="scene"
                                 scrollContainerRef={configScrollRef}
+                                onSelect={handleSpriteSelectedWithTimelineSync}
                             />
                         </div>
                     </div>

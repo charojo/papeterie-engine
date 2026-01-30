@@ -240,7 +240,7 @@
 
 .timeline-item.selected {
     box-shadow: 0 0 0 2px var(--color-selection-accent);
-    z-index: 10;
+    z-index: 100;
 }
 
 .timeline-item.hidden {

@@ -26,9 +26,20 @@ export class AssetLoader {
         const loadPromise = (async () => {
             const user = this.userType;
             // Use provided imageUrl if available, otherwise construct from sprite name
-            const assetUrl = imageUrl
-                ? `${this.assetBaseUrl}${imageUrl}`
-                : `${this.assetBaseUrl}/users/${user}/sprites/${spriteName}/${spriteName}.png`;
+            let assetUrl = "";
+            if (imageUrl) {
+                if (imageUrl.startsWith("http") || imageUrl.startsWith("blob:")) {
+                    assetUrl = imageUrl;
+                } else if (imageUrl.startsWith("/assets")) {
+                    // Prepend origin if needed, to avoid double /assets
+                    const origin = this.assetBaseUrl.replace(/\/assets\/?$/, "");
+                    assetUrl = `${origin}${imageUrl}`;
+                } else {
+                    assetUrl = `${this.assetBaseUrl}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
+                }
+            } else {
+                assetUrl = `${this.assetBaseUrl}/users/${user}/sprites/${spriteName}/${spriteName}.png`;
+            }
             let image = null;
 
             try {

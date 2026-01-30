@@ -91,7 +91,12 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                 return { ...l, behaviors: nextBehaviors };
             });
 
-            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers });
+            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers }, {
+                x: Math.round(x),
+                y: Math.round(y),
+                t: time.toFixed(2),
+                layer: spriteName
+            });
         }
 
         // Debounced Persistent Save
@@ -225,7 +230,11 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                     }
                 }
             });
-            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers });
+            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers }, {
+                rotation: degrees,
+                t: time.toFixed(2),
+                layer: spriteName
+            });
         }
 
         // Debounced Persistent Save
@@ -339,7 +348,11 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                     }
                 }
             });
-            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers });
+            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers }, {
+                scale: newScale,
+                t: time.toFixed(2),
+                layer: spriteName
+            });
         }
 
         // Debounced Persistent Save
@@ -441,7 +454,11 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                 return { ...l, behaviors: nextBehaviors };
             });
 
-            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers });
+            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers }, {
+                t: newTime.toFixed(2),
+                layer: layerName,
+                action: commit ? 'move-commit' : 'move-drag'
+            });
         }
 
         if (!commit) return newIndex; // Return current or new index even if not committing to DB yet
@@ -494,7 +511,10 @@ export function useTransformEditor(asset, refresh, executeCommand, updateAssetLo
                 return { ...l, behaviors };
             });
 
-            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers });
+            updateAssetLocal('scene', asset.name, { ...asset.config, layers: updatedLayers }, {
+                action: 'delete-keyframe',
+                layer: layerName
+            });
         }
 
         startTransition(async () => {

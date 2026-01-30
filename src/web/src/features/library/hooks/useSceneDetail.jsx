@@ -56,7 +56,10 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
 
     const handleLayerUpdate = useCallback((spriteName, updates, behaviorIndex = null) => {
         if (!asset.config) return;
-        const updatedLayers = (asset.config.layers || []).map(l => {
+
+        // Clone current config for update
+        const currentConfig = asset.config;
+        const updatedLayers = (currentConfig.layers || []).map(l => {
             if (l.sprite_name !== spriteName) return l;
 
             if (behaviorIndex !== null && l.behaviors && l.behaviors[behaviorIndex]) {
@@ -64,12 +67,38 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
                 nextBehaviors[behaviorIndex] = { ...nextBehaviors[behaviorIndex], ...updates };
                 return { ...l, behaviors: nextBehaviors };
             } else {
-                return { ...l, ...updates };
+                // Fix for Item 1: Propagation of Z-depth to base behavior
+                let nextLayer = { ...l, ...updates };
+
+                if (updates.z_depth !== undefined) {
+                    const behaviors = l.behaviors || [];
+                    const baseIdx = behaviors.findIndex(b =>
+                        b.type === 'location' && (b.time_offset === undefined || b.time_offset === 0)
+                    );
+                    if (baseIdx >= 0) {
+                        const nextBehaviors = [...behaviors];
+                        nextBehaviors[baseIdx] = { ...nextBehaviors[baseIdx], z_depth: updates.z_depth };
+                        nextLayer.behaviors = nextBehaviors;
+                    }
+                }
+
+                return nextLayer;
             }
         });
 
-        saveConfig({ ...asset.config, layers: updatedLayers }, `Updated ${spriteName}`);
-    }, [asset.config, saveConfig]);
+        const newConfig = { ...currentConfig, layers: updatedLayers };
+
+        // Optimistic Update
+        if (updateAssetLocal) {
+            updateAssetLocal('scene', asset.name, newConfig, {
+                layer: spriteName,
+                action: 'layer-update',
+                ...(updates.z_depth !== undefined && { z: updates.z_depth })
+            });
+        }
+
+        saveConfig(newConfig, `Updated ${spriteName}`);
+    }, [asset.config, saveConfig, updateAssetLocal, asset.name]);
 
     const handleSpriteSelectedWithTimelineSync = useCallback((spriteName, allSelected) => {
         handleSpriteSelected(spriteName, allSelected, true);
@@ -139,23 +168,27 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
     // For minimized state, we want to show exactly 2 layers (or fewer if fewer exist)
     const minContentH = CHROMES + Math.min(layersCount, 2) * LANE_H;
 
-    const dynamicMinRatio = Math.max(0.3, 1 - (maxContentH / containerHeight));
-    const dynamicMaxRatio = Math.min(0.95, 1 - (minContentH / containerHeight));
+    // The user wants at least 60% for theatre (ratio >= 0.6), so timeline max is 40%
+    const fitRatio = Math.max(0.6, 1 - (maxContentH / containerHeight));
+    const dynamicMinRatio = fitRatio;
+    const dynamicMaxRatio = Math.min(0.98, 1 - (minContentH / containerHeight));
 
     const theatreResizable = useResizableRatio(
         asset?.name ? `papeterie-theatre-timeline-split-${asset.name}` : 'papeterie-theatre-timeline-split-default',
-        0.65,
+        fitRatio,
         { minRatio: dynamicMinRatio, maxRatio: dynamicMaxRatio, direction: 'vertical' }
     );
 
-    // Enforce constraints when dynamic bounds change (e.g. layer count changes)
+    // Enforce constraints and perform auto-fit when layers change
+    const lastFitRatioRef = useRef(fitRatio);
     useEffect(() => {
-        if (theatreResizable.ratio < dynamicMinRatio) {
+        const currentRatio = theatreResizable.ratio;
+        // If we were at the "fit" limit (or are now outside the new bounds), snap to the new fitRatio
+        if (Math.abs(currentRatio - lastFitRatioRef.current) < 0.01 || currentRatio < dynamicMinRatio || currentRatio > dynamicMaxRatio) {
             theatreResizable.setRatio(dynamicMinRatio);
-        } else if (theatreResizable.ratio > dynamicMaxRatio) {
-            theatreResizable.setRatio(dynamicMaxRatio);
         }
-    }, [dynamicMinRatio, dynamicMaxRatio, theatreResizable.ratio, theatreResizable.setRatio]);
+        lastFitRatioRef.current = dynamicMinRatio;
+    }, [dynamicMinRatio, dynamicMaxRatio, theatreResizable.setRatio]); // theatreResizable.ratio omitted to allow manual resize within bounds
 
     const mainLayoutResizable = useResizableRatio(
         'papeterie-panel-split',
@@ -177,12 +210,12 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
         const minimizedH = CHROMES + Math.min(currentLayers, 2) * LANE_H;
 
         if (theatreResizable.ratio >= 0.95) {
-            theatreResizable.setRatio(0.65);
+            theatreResizable.setRatio(fitRatio);
         } else {
             const targetRatio = Math.min(0.98, 1 - (minimizedH / containerHeight));
             theatreResizable.setRatio(targetRatio);
         }
-    }, [theatreResizable, asset.config?.layers?.length, containerHeight]);
+    }, [theatreResizable, asset.config?.layers?.length, containerHeight, fitRatio]);
 
     useEffect(() => {
         if (!theatreResizable.isResizing && theatreResizable.ratio !== undefined) {
@@ -216,9 +249,9 @@ export function useSceneDetail({ asset, user, refresh, onDelete, isExpanded, upd
             // to keep the UI predictable. Users can resize manually or use double-click.
         } else {
             mainLayoutResizable.setRatio(0.67);
-            theatreResizable.setRatio(0.65);
+            theatreResizable.setRatio(fitRatio);
         }
-    }, [isExpanded, mainLayoutResizable.setRatio, theatreResizable.setRatio]);
+    }, [isExpanded, mainLayoutResizable.setRatio, theatreResizable.setRatio, fitRatio]);
 
     // Restore TopBar contextual actions
     useEffect(() => {

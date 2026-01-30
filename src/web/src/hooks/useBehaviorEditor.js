@@ -24,14 +24,20 @@ export function useBehaviorEditor(type, asset, selectedSprite, refresh, executeC
             let targetUpdateLocal = null;
             if (type === 'sprite') {
                 targetUpdateLocal = { ...asset.metadata, behaviors: newBehaviors };
-                updateAssetLocal('sprite', asset.name, targetUpdateLocal);
+                updateAssetLocal('sprite', asset.name, targetUpdateLocal, {
+                    action: 'sprite-behaviors-change',
+                    layer: asset.name
+                });
             } else {
                 const updatedLayers = (asset.config?.layers || []).map(l => {
                     if (l.sprite_name !== targetSprite) return l;
                     return { ...l, behaviors: newBehaviors };
                 });
                 targetUpdateLocal = { ...asset.config, layers: updatedLayers };
-                updateAssetLocal('scene', asset.name, targetUpdateLocal);
+                updateAssetLocal('scene', asset.name, targetUpdateLocal, {
+                    action: 'behaviors-change',
+                    layer: targetSprite
+                });
             }
         }
 
